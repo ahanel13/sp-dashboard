@@ -47,6 +47,9 @@ done
 # mangle.toplevel is safe because the script is not a module: everything the host or
 # the markup reaches is a DOM listener or a PluginAPI callback, never a global by name.
 # debugLog/debugWarn are pure — dropping the calls drops their message strings too.
+# Never turn on compress.booleans_as_integers: it rewrites true/false as 1/0, and the
+# settings code compares against String(true) and checks typeof === 'boolean'. It
+# shipped in 1.7.0–1.10.0 and made every On/Off setting impossible to change (#41).
 html-minifier-terser \
     --collapse-whitespace \
     --remove-comments \
@@ -55,7 +58,7 @@ html-minifier-terser \
     --remove-redundant-attributes \
     --remove-attribute-quotes \
     --minify-css true \
-    --minify-js '{"ecma":2020,"mangle":{"toplevel":true},"compress":{"ecma":2020,"toplevel":true,"passes":10,"booleans_as_integers":true,"keep_fargs":false,"hoist_props":true,"pure_getters":true,"pure_funcs":["debugLog","debugWarn"]},"format":{"ecma":2020}}' \
+    --minify-js '{"ecma":2020,"mangle":{"toplevel":true},"compress":{"ecma":2020,"toplevel":true,"passes":10,"keep_fargs":false,"hoist_props":true,"pure_getters":true,"pure_funcs":["debugLog","debugWarn"]},"format":{"ecma":2020}}' \
     -o "$OUT" "$STAGE"
 
 SIZE=$(wc -c < "$OUT")

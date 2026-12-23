@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { readFileSync, readdirSync } from 'fs';
-import { resolve } from 'path';
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, symlinkSync, rmSync } from 'fs';
+import { resolve, join } from 'path';
+import { tmpdir } from 'os';
+import { execFileSync } from 'child_process';
 
 // Load the generated HTML content for the test environment
 // file moved into the sp-dashboard subdirectory
@@ -3151,5 +3153,76 @@ describe('Date Range Reporter UI', () => {
         vi.useRealTimers();
       }
     });
+
+    // Stripping the test exports is not the whole build: terser also rewrites the
+    // code, and a compress option can change what it means. booleans_as_integers
+    // turned every true/false into 1/0, so no On/Off setting could be changed in
+    // the installed plugin while every test against the source passed (#41).
+    it('lets every settings button be picked in the real minified build', async () => {
+      const root = resolve(__dirname, '..');
+      const work = mkdtempSync(join(tmpdir(), 'sp-dashboard-build-'));
+      try {
+        // minify.sh reads <project>/index.html and ./package.json and writes
+        // build/<project>/index.html, all relative to where it runs.
+        symlinkSync(join(root, 'sp-dashboard'), join(work, 'sp-dashboard'));
+        symlinkSync(join(root, 'package.json'), join(work, 'package.json'));
+        mkdirSync(join(work, 'build', 'sp-dashboard'), { recursive: true });
+        execFileSync('bash', [join(root, 'scripts', 'minify.sh'), 'sp-dashboard'], { cwd: work, stdio: 'pipe' });
+        const built = readFileSync(join(work, 'build', 'sp-dashboard', 'index.html'), 'utf8');
+
+        vi.useFakeTimers();
+        localStorage.clear();
+        const today = toLocalDate(new Date());
+        global.PluginAPI = {
+          getTasks: async () => [{ id: 't', title: 'T', projectId: 'p', tagIds: [], subTaskIds: [], timeSpentOnDay: { [today]: 3600000 } }],
+          getArchivedTasks: async () => [],
+          getAllProjects: async () => [{ id: 'p', title: 'P' }],
+          getAllTags: async () => [],
+          showSnack: () => {},
+          request: async () => ({})
+        };
+        document.documentElement.innerHTML = built;
+        // Names are mangled, so the plugin script is found by size, not by content.
+        const src = Array.from(document.querySelectorAll('script'))
+          .filter(sc => !sc.src)
+          .sort((a, b) => b.textContent.length - a.textContent.length)[0].textContent;
+        const errors = [];
+        const onError = (e) => errors.push(e.error || e.message);
+        window.addEventListener('error', onError);
+        try {
+          new Function(src).call(window);
+          await vi.advanceTimersByTimeAsync(600);
+          document.getElementById('settings-btn').click();
+
+          const sections = Array.from(document.querySelectorAll('#settings-rail [data-section]')).map(b => b.dataset.section);
+          expect(sections.length).toBeGreaterThan(0);
+          let checked = 0;
+          for (const section of sections) {
+            document.querySelector(`#settings-rail [data-section="${section}"]`).click();
+            // One-of-many buttons: On/Off toggles, segmented controls and radios.
+            const pickable = () => Array.from(document.querySelectorAll('#settings-panel .set-seg button, #settings-panel .set-opt[data-kind="radio"]'))
+              .filter(b => !b.disabled);
+            const targets = pickable().filter(b => !b.classList.contains('active')).map(b => [b.dataset.key, b.dataset.value]);
+            for (const [key, value] of targets) {
+              const btn = pickable().find(b => b.dataset.key === key && b.dataset.value === value);
+              if (!btn) continue; // another pick disabled it
+              btn.click();
+              const now = pickable().find(b => b.dataset.key === key && b.dataset.value === value);
+              expect(now && now.classList.contains('active'), `${section} › ${key} = ${value}`).toBe(true);
+              checked++;
+            }
+          }
+          expect(checked).toBeGreaterThan(10);
+          const stored = JSON.parse(localStorage.getItem('sp-dashboard-settings'));
+          expect(typeof stored.debugLogging).toBe('boolean');
+          expect(errors).toEqual([]);
+        } finally {
+          window.removeEventListener('error', onError);
+          vi.useRealTimers();
+        }
+      } finally {
+        rmSync(work, { recursive: true, force: true });
+      }
+    }, 30000);
   });
 });
