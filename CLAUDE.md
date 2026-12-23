@@ -145,8 +145,8 @@ entityLabel(name)         → display name for the internal UNCATEGORIZED / UNTA
   `make build` fails if `index.html` is out of sync.
 - **Always update every language file when you add or change a string.** A new or reworded key in
   `en.json` gets its translation in every other `i18n/<code>.json` in the same change (currently
-  `es.json` and `zh.json`), with the same `{{placeholders}}` and plural forms. The host would fall
-  back to English, but `es` and `zh` are held to "translates every string" and fail the suite on a
+  `es.json`, `fr.json` and `zh.json`), with the same `{{placeholders}}` and plural forms. The host would
+  fall back to English, but `es`, `fr` and `zh` are held to "translates every string" and fail the suite on a
   missing key. A reworded English string needs its translations reworded too: the test can't catch
   a translation that is stale.
 - Settings labels are keys too: `labelKey` / `hintKey` / `subKey` / `unitKey` on `SETTINGS_SECTIONS`,
