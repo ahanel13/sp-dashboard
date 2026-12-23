@@ -1413,6 +1413,50 @@ describe('Date Range Reporter UI', () => {
         expect(window.latestMetrics.tableEntries.some(e => e.isSubtask)).toBe(true);
       });
 
+      // #48: a subtask's time counts toward its parent, so its own running total
+      // stays 0, and the "completed with no time" fallback mistook that for no time.
+      describe('completed subtasks with tracked time (#48)', () => {
+        const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return toLocalDate(d); };
+        const family = (child = {}) => [
+          { id: 'p', parentId: null, title: 'Parent', isDone: false, projectId: 'p1', tagIds: [],
+            timeSpentOnDay: { [todayStr]: 7200000 } },
+          { id: 'c', parentId: 'p', title: 'Child', isDone: true, doneOn: Date.now(), projectId: 'p1', tagIds: [],
+            timeSpentOnDay: { [todayStr]: 1800000 }, ...child }
+        ];
+        const childRows = () => window.latestMetrics.tableEntries.filter(e => e.taskTitle === 'Child');
+
+        it('adds no zero-time row with subtask rows off', () => {
+          window.processData(family(), projects, []);
+          expect(childRows()).toEqual([]);
+          expect(window.latestMetrics.tableEntries.map(e => e.taskTitle)).toEqual(['Parent']);
+          expect(document.getElementById('stat-time').innerText).toBe('2h 0m');
+          expect(document.getElementById('stat-tasks').innerText).toBe('1'); // still counted as completed
+        });
+
+        it('lists only the real time row with subtask rows on', () => {
+          window.setSetting('showSubtaskRows', true);
+          window.processData(family(), projects, []);
+          expect(childRows().map(e => e.timeSpent)).toEqual([1800000]);
+          expect(childRows()[0].isSubtask).toBe(true);
+          expect(document.getElementById('stat-time').innerText).toBe('2h 0m'); // no double count
+        });
+
+        it('keeps a late subtask with time out of the zero-time overdue section', () => {
+          const late = family({ dueDay: yesterday() });
+          [false, true].forEach(on => {
+            window.setSetting('showSubtaskRows', on);
+            window.processData(late, projects, []);
+            expect(window.latestMetrics.overdueEntries).toEqual([]);
+            expect(window.latestMetrics.lateCompleted).toBe(1); // the stat still counts it
+          });
+        });
+
+        it('still lists a completed subtask that has no time at all', () => {
+          window.processData(family({ timeSpentOnDay: {} }), projects, []);
+          expect(childRows().map(e => e.timeSpent)).toEqual([0]);
+        });
+      });
+
       it('noDueDateOverdue counts undated open tasks as overdue', () => {
         window.processData(tasks, projects, tags);
         expect(document.getElementById('stat-overdue').innerText).toBe('0');
