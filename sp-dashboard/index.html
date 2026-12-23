@@ -1744,8 +1744,11 @@
       "WHATS_NEW": {
         "TITLE": "What's new in {{version}}",
         "NOTES": {
-          "PERIOD_DATES": "The Period box now shows the dates it covers, such as “Nov 9 – 11” for This Week. Every period ends today.",
-          "PRINT_RANGE": "With “Hide non-working days in charts” on, printed reports and export filenames now name the period you picked, not its first and last working day."
+          "FRENCH": "The dashboard is now available in French.",
+          "SETTINGS_TOGGLES": "On/Off settings can be changed again. Since 1.7.0, clicking On or Off in Settings didn’t stick.",
+          "DRILL_PICK": "By Project / Tag now keeps the project or tag you pick, instead of jumping back to the first one.",
+          "SUBTASK_TIME": "Completed subtasks no longer appear in the Detailed List with 0 time spent.",
+          "TIMER": "The dashboard does far less work while a timer is running."
         },
         "FULL_NOTES": "Full release notes on GitHub",
         "CHECK_START": "Check GitHub for new releases",
@@ -4192,8 +4195,11 @@
     // ship: the popup is about the version just installed, and older notes live on
     // GitHub. A test holds WHATS_NEW_VERSION to package.json's version, so a
     // release cannot go out still showing the previous release's notes.
-    const WHATS_NEW_VERSION = '1.10.0';
-    const WHATS_NEW_NOTES = ['WHATS_NEW.NOTES.PERIOD_DATES', 'WHATS_NEW.NOTES.PRINT_RANGE'];
+    const WHATS_NEW_VERSION = '1.10.1';
+    const WHATS_NEW_NOTES = [
+      'WHATS_NEW.NOTES.FRENCH', 'WHATS_NEW.NOTES.SETTINGS_TOGGLES', 'WHATS_NEW.NOTES.DRILL_PICK',
+      'WHATS_NEW.NOTES.SUBTASK_TIME', 'WHATS_NEW.NOTES.TIMER'
+    ];
 
     // Semver precedence: numeric core first, then a release outranks its own
     // prereleases (1.9.0 > 1.9.0-rc.2), then prerelease identifiers in turn.

@@ -178,8 +178,11 @@
   "WHATS_NEW": {
     "TITLE": "Nouveautés de la version {{version}}",
     "NOTES": {
-      "PERIOD_DATES": "La zone Période affiche désormais les dates qu’elle couvre, par exemple « 9 – 11 nov. » pour Cette semaine. Chaque période se termine aujourd’hui.",
-      "PRINT_RANGE": "Quand « Masquer les jours non travaillés dans les graphiques » est activé, les rapports imprimés et les noms de fichiers d’export indiquent désormais la période choisie, et non son premier et son dernier jour travaillé."
+      "FRENCH": "Le tableau de bord est désormais disponible en français.",
+      "SETTINGS_TOGGLES": "Les réglages Oui/Non peuvent de nouveau être modifiés. Depuis la version 1.7.0, cliquer sur Oui ou Non dans Réglages restait sans effet.",
+      "DRILL_PICK": "Par projet / étiquette conserve désormais le projet ou l’étiquette que vous choisissez, au lieu de revenir au premier.",
+      "SUBTASK_TIME": "Les sous-tâches terminées n’apparaissent plus dans la Liste détaillée avec un temps passé de 0.",
+      "TIMER": "Le tableau de bord travaille beaucoup moins pendant qu’un minuteur tourne."
     },
     "FULL_NOTES": "Notes de version complètes sur GitHub",
     "CHECK_START": "Rechercher les nouvelles versions sur GitHub",

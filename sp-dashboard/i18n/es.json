@@ -178,8 +178,11 @@
   "WHATS_NEW": {
     "TITLE": "Novedades de la versión {{version}}",
     "NOTES": {
-      "PERIOD_DATES": "El cuadro Periodo ahora muestra las fechas que abarca, por ejemplo «9–11 nov» para Esta semana. Todos los periodos terminan hoy.",
-      "PRINT_RANGE": "Con «Ocultar días no laborables en los gráficos» activado, los informes impresos y los nombres de archivo exportados ahora indican el periodo elegido, no su primer y último día laborable."
+      "FRENCH": "El panel ya está disponible en francés.",
+      "SETTINGS_TOGGLES": "Los ajustes de Sí/No vuelven a poder cambiarse. Desde la versión 1.7.0, pulsar Sí o No en Ajustes no tenía efecto.",
+      "DRILL_PICK": "Por proyecto / etiqueta ahora mantiene el proyecto o la etiqueta que elijas, en lugar de volver al primero.",
+      "SUBTASK_TIME": "Las subtareas completadas ya no aparecen en la Lista detallada con un tiempo dedicado de 0.",
+      "TIMER": "El panel trabaja mucho menos mientras hay un temporizador en marcha."
     },
     "FULL_NOTES": "Notas completas de la versión en GitHub",
     "CHECK_START": "Buscar versiones nuevas en GitHub",
