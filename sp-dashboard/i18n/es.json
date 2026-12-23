@@ -179,7 +179,7 @@
     "TITLE": "Novedades de la versión {{version}}",
     "NOTES": {
       "FRENCH": "El panel ya está disponible en francés.",
-      "SETTINGS_TOGGLES": "Los ajustes de Sí/No vuelven a poder cambiarse. Desde la versión 1.7.0, pulsar Sí o No en Ajustes no tenía efecto.",
+      "SETTINGS_TOGGLES": "Los ajustes de Sí/No vuelven a poder cambiarse. De la 1.7.0 a la 1.10.0, los clics en Ajustes no se guardaban e incluso podían desactivar un ajuste, así que conviene revisar los tuyos.",
       "DRILL_PICK": "Por proyecto / etiqueta ahora mantiene el proyecto o la etiqueta que elijas, en lugar de volver al primero.",
       "SUBTASK_TIME": "Las subtareas completadas ya no aparecen en la Lista detallada con un tiempo dedicado de 0.",
       "TIMER": "El panel trabaja mucho menos mientras hay un temporizador en marcha."

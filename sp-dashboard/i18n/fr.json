@@ -179,7 +179,7 @@
     "TITLE": "Nouveautés de la version {{version}}",
     "NOTES": {
       "FRENCH": "Le tableau de bord est désormais disponible en français.",
-      "SETTINGS_TOGGLES": "Les réglages Oui/Non peuvent de nouveau être modifiés. Depuis la version 1.7.0, cliquer sur Oui ou Non dans Réglages restait sans effet.",
+      "SETTINGS_TOGGLES": "Les réglages Oui/Non peuvent de nouveau être modifiés. De la 1.7.0 à la 1.10.0, les clics dans Réglages n’étaient pas pris en compte et pouvaient même désactiver un réglage : vérifiez les vôtres.",
       "DRILL_PICK": "Par projet / étiquette conserve désormais le projet ou l’étiquette que vous choisissez, au lieu de revenir au premier.",
       "SUBTASK_TIME": "Les sous-tâches terminées n’apparaissent plus dans la Liste détaillée avec un temps passé de 0.",
       "TIMER": "Le tableau de bord travaille beaucoup moins pendant qu’un minuteur tourne."
