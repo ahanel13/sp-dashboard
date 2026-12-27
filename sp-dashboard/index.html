@@ -502,6 +502,20 @@
       padding: 0.6rem 0.9rem; border-radius: 0 4px 4px 0;
       margin-bottom: var(--s2, 1rem);
     }
+    /* --- HABITS (#34) --- */
+    .hb-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2, 1rem); margin-bottom: var(--s3, 1.5rem); }
+    .hb-intro { margin: 0; font-size: 0.875rem; color: var(--text-color-muted, #9e9e9e); max-width: 46rem; line-height: 1.5; }
+    .hb-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .hb-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2, 1rem) var(--s3, 1.5rem); padding: 0.75rem 1rem; border: 1px solid var(--divider-color, #333); border-radius: 0.5rem; }
+    .hb-row.selected { border-color: var(--c-primary, #03a9f4); background: rgba(3, 169, 244, 0.07); }
+    .hb-name { flex: 0 0 13rem; min-width: 0; }
+    .hb-pick { background: none; border: none; padding: 0; min-height: 2rem; font: inherit; font-weight: 600; font-size: 0.95rem; color: var(--text-color, #fff); cursor: pointer; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hb-row.selected .hb-pick { color: var(--c-primary, #03a9f4); }
+    .hb-sched { font-size: 0.8rem; color: var(--text-color-muted, #9e9e9e); }
+    .hb-grid { flex: 1 1 18rem; min-width: 0; overflow-x: auto; }
+    .hb-grid svg { display: block; }
+    .hb-row .hm-stats { margin: 0; padding: 0; border: 0; gap: var(--s3, 1.5rem); flex: 0 0 auto; }
+    .hb-sub { margin: -0.5rem 0 0; font-size: 0.8rem; color: var(--text-color-muted, #9e9e9e); }
     .hm-empty { padding: 3rem 1rem; text-align: center; color: var(--text-color-muted, #9e9e9e); font-size: 0.875rem; }
 
     /* Screen-reader / export mirror of the grid. Never shown, never printed. */
@@ -634,7 +648,7 @@
          a CSS background would be dropped by most print engines (the same
          reason the pie chart is an SVG stroke rather than a conic-gradient). */
       .hm-scroll { overflow: visible !important; }
-      .hm-controls, .hm-a11y { display: none !important; }
+      .hm-controls, .hm-a11y, .hb-span { display: none !important; }
       .tag-chip[aria-pressed="false"] { display: none !important; }
       .print-only { display: block; }
       #print-header { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.75rem; }
@@ -664,6 +678,8 @@
           <button id="tab-btn-details" class="tab-btn" data-i18n="TABS.DETAILS">Detailed List</button>
           <button id="tab-btn-drilldown" class="tab-btn" data-i18n="TABS.DRILLDOWN">By Project / Tag</button>
           <button id="tab-btn-heatmap" class="tab-btn" data-i18n="TABS.HEATMAP">Heatmap</button>
+          <!-- Off by default: Settings › Appearance › Show the Habits tab (#34). -->
+          <button id="tab-btn-habits" class="tab-btn hidden" data-i18n="TABS.HABITS">Habits</button>
         </div>
 
         <div class="tab-tools">
@@ -1021,6 +1037,35 @@
 
       </div>
 
+      <!-- ========================================== -->
+      <!-- VIEW 5: HABITS (off by default)             -->
+      <!-- ========================================== -->
+      <div id="view-habits" class="view-content hidden">
+        <div class="hb-controls">
+          <p class="hb-intro" data-i18n="HABITS.INTRO">Your repeating tasks, day by day. A habit's scheduled days are the weekdays you usually do it on. Pick a habit to see how its completion rate has moved.</p>
+          <div class="control-box hb-span" style="flex-direction:row; align-items:center; gap:var(--s,0.5rem);">
+            <span id="hb-span-label" style="white-space:nowrap;" data-i18n="HABITS.RANGE">Range</span>
+            <div class="dim-toggle" id="hb-span-toggle" role="group" aria-labelledby="hb-span-label"></div>
+          </div>
+        </div>
+        <div id="hb-note" class="hm-note hidden"></div>
+        <div class="chart-card hm-card">
+          <div class="card-header">
+            <h3 class="card-title" data-i18n="TABS.HABITS">Habits</h3>
+            <div class="hm-legend" id="hb-legend"></div>
+          </div>
+          <div class="hb-list" id="hb-list"></div>
+        </div>
+        <div class="chart-card hm-card" id="hb-trend-card">
+          <div class="card-header">
+            <h3 class="card-title" id="hb-trend-title" data-i18n="HABITS.TREND">Completion rate over time</h3>
+          </div>
+          <p class="hb-sub" data-i18n="HABITS.TREND_SUB">Share of scheduled days completed, week by week</p>
+          <div class="hm-scroll" id="hb-trend"></div>
+          <div class="hm-stats" id="hb-trend-stats"></div>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -1144,6 +1189,8 @@
       heatmapShowValues: false,
       heatmapPunchcard: true,
       habitSource: 'repeat',        // repeat | title
+      habitsTab: false,             // the Habits tab is opt-in (#34)
+      habitsWeeksLast: '',
 
       // --- Data & filtering ---
       includeArchived: true,
@@ -1250,7 +1297,8 @@
                      sOpt('from-weekday', 'PERIOD.FROM_WEEKDAY')],
       tabMode: MODE_OPTIONS,
       tabPinned: [sOpt('dashboard', 'TABS.DASHBOARD'), sOpt('details', 'TABS.DETAILS'),
-                  sOpt('drilldown', 'TABS.DRILLDOWN'), sOpt('heatmap', 'TABS.HEATMAP')],
+                  sOpt('drilldown', 'TABS.DRILLDOWN'), sOpt('heatmap', 'TABS.HEATMAP'),
+                  sOpt('habits', 'TABS.HABITS')],
       barMetricMode: MODE_OPTIONS,
       barMetricPinned: METRIC_OPTIONS,
       pieMetricMode: MODE_OPTIONS,
@@ -1296,7 +1344,8 @@
     // than their `*Pinned` twin: Period can be left on a custom range.
     const SETTING_LAST_VALUES = {
       periodLast: ['today', 'this-week', 'week', 'month', 'year', 'custom', 'from-weekday'],
-      tabLast: ['dashboard', 'details', 'drilldown', 'heatmap'],
+      tabLast: ['dashboard', 'details', 'drilldown', 'heatmap', 'habits'],
+      habitsWeeksLast: ['4', '12', '26'],
       barMetricLast: ['time', 'completed', 'overdue', 'late'],
       pieMetricLast: ['time', 'completed', 'overdue', 'late'],
       pieDimLast: ['project', 'tag'],
@@ -1614,7 +1663,8 @@
         "HEATMAP": "Heatmap",
         "SETTINGS": "Settings",
         "SHARE": "Share",
-        "SHARE_TITLE": "Share this tab"
+        "SHARE_TITLE": "Share this tab",
+        "HABITS": "Habits"
       },
       "SHARE_MENU": {
         "COPY_IMAGE": "Copy image",
@@ -1918,7 +1968,9 @@
           "DEBUG_LOGGING_HINT": "Off by default: one log line per task, per refresh",
           "EXPORT_FILENAME": "Export filename",
           "EXPORT_FILENAME_HINT": "Used by Download PNG. Tokens: {tab} {range} {date}",
-          "SUMMARY_FORMAT": "Copy text summary as"
+          "SUMMARY_FORMAT": "Copy text summary as",
+          "HABITS_TAB": "Show the Habits tab",
+          "HABITS_TAB_HINT": "Adds a tab that tracks your repeating tasks as habits: a day grid, streaks, and how the completion rate has moved"
         },
         "OPTIONS": {
           "METRIC_TIME": "Time tracked",
@@ -1991,6 +2043,50 @@
           "STEPS": "steps",
           "ROWS": "rows"
         }
+      },
+      "HABITS": {
+        "INTRO": "Your repeating tasks, day by day. A habit's scheduled days are the weekdays you usually do it on. Pick a habit to see how its completion rate has moved.",
+        "RANGE": "Range",
+        "WEEKS": {
+          "one": "{{count}} week",
+          "other": "{{count}} weeks"
+        },
+        "DONE": "Done",
+        "MISSED": "Missed",
+        "DUE_TODAY": "Due today",
+        "OFF": "Not scheduled",
+        "STREAK": "Streak",
+        "BEST": "Best",
+        "COMPLETED": "Completed",
+        "DAYS": {
+          "one": "{{count}} day",
+          "other": "{{count}} days"
+        },
+        "TIMES": {
+          "one": "{{count}} time",
+          "other": "{{count}} times"
+        },
+        "EVERY_DAY": "Every day",
+        "WEEKDAYS": "Weekdays",
+        "WEEKENDS": "Weekends",
+        "STOPPED": "Not repeated lately",
+        "TREND": "Completion rate over time",
+        "TREND_FOR": "Completion rate over time: {{name}}",
+        "TREND_SUB": "Share of scheduled days completed, week by week",
+        "AVERAGE": "Average",
+        "BEST_WEEK": "Best week",
+        "TREND_LABEL": "Trend",
+        "TREND_UP": "Up {{count}} pts",
+        "TREND_DOWN": "Down {{count}} pts",
+        "TREND_FLAT": "Flat",
+        "THIS_WEEK": "This week",
+        "CELL": "{{date}}: {{state}}",
+        "GRID_ARIA": "{{name}}: {{rate}} of scheduled days completed over {{range}}",
+        "TREND_ARIA": "{{name}}, weekly completion rate: {{rates}}",
+        "WEEK_BAR": "Week of {{date}}: {{rate}} ({{done}} of {{due}})",
+        "EMPTY": "No repeating tasks in the last 26 weeks. A habit here is a task set to repeat in Super Productivity.",
+        "NOTE_TITLES": "Super Productivity didn't say which tasks repeat, so habits are grouped by task title.",
+        "SUMMARY_LINE": "{{name}}: {{rate}} completed, streak {{streak}}, best {{best}}"
       }
     };
     /* I18N_EN:END */
@@ -2196,12 +2292,15 @@
     };
 
     // --- TAB LOGIC ---
-    const TAB_IDS = ['dashboard', 'details', 'drilldown', 'heatmap'];
+    const TAB_IDS = ['dashboard', 'details', 'drilldown', 'heatmap', 'habits'];
+    // A tab that is switched off in Settings can still be named by a pinned or
+    // remembered opening tab, so it is treated as missing rather than shown.
+    const tabEnabled = (id) => id !== 'habits' || !!getSetting('habitsTab');
     const switchTab = (tabId) => {
       // Fall back rather than throw: switchTab runs during init from a stored
       // setting, and a null dereference here would abort the rest of the script
       // — leaving no visible view and no data ever loaded.
-      const target = TAB_IDS.indexOf(tabId) !== -1 ? tabId : TAB_IDS[0];
+      const target = (TAB_IDS.indexOf(tabId) !== -1 && tabEnabled(tabId)) ? tabId : TAB_IDS[0];
       TAB_IDS.forEach(id => {
         document.getElementById(`view-${id}`).classList.add('hidden');
         document.getElementById(`tab-btn-${id}`).classList.remove('active');
@@ -2211,6 +2310,14 @@
       rememberSetting('tabLast', target);
       // Draw anything the heatmap skipped while it was off screen.
       if (target === 'heatmap' && heatmapDirty) renderHeatmap();
+      if (target === 'habits' && latestTaskContext) renderHabits();
+    };
+
+    // Shows or hides the Habits tab to match Settings, leaving it if it goes.
+    const applyHabitsTab = () => {
+      const on = !!getSetting('habitsTab');
+      document.getElementById('tab-btn-habits').classList.toggle('hidden', !on);
+      if (!on && !document.getElementById('view-habits').classList.contains('hidden')) switchTab('dashboard');
     };
 
     // --- GLOBALS ---
@@ -2235,6 +2342,9 @@
       });
     };
 
+    let currentHabitWeeks = 12;   // Habits tab range, in weeks
+    let currentHabitKey = '';     // the habit whose trend is shown
+    let latestHabits = null;
     let currentHeatmapDim = 'total';
     let currentHeatmapMetric = 'time';
     let latestHeatmap = null;
@@ -2418,6 +2528,7 @@
       currentDrillTags = (getSetting('drillTagsLast') || []).slice();
       currentDrillMatch = getSetting('drillTagMatchLast') || 'all';
       syncDrillMatchButtons();
+      currentHabitWeeks = Number(getSetting('habitsWeeksLast')) || 12;
 
       currentHeatmapDim = resolveDefault('heatmapDimMode', 'heatmapDimPinned', 'heatmapDimLast');
       currentHeatmapMetric = resolveDefault('heatmapMetricMode', 'heatmapMetricPinned', 'heatmapMetricLast');
@@ -2518,6 +2629,7 @@
       populateDrillDropdown();
       renderDrillDown();
       renderHeatmap({ onlyIfVisible: true });
+      renderHabits({ onlyIfVisible: true });
     };
 
     // Which time goal fits the period in view: a single day → the daily target,
@@ -4320,6 +4432,306 @@
     };
 
     // Which tab is currently visible? Returns its key, display label and root node.
+    // ==========================================================
+    // HABITS (#34) — off by default, Settings › Appearance
+    // ==========================================================
+    // A habit is a repeating task (see habitKeyOf). Super Productivity sends no
+    // schedule, so a habit's scheduled days are worked out from its history: the
+    // weekdays it usually lands on. That copes with both ways the host can leave
+    // a miss behind — an open occurrence for the day, or nothing at all.
+    //
+    //   done    an occurrence for the day was completed
+    //   missed  a scheduled day in the past with nothing completed
+    //   today   scheduled today and not done yet: not a miss until the day ends
+    //   off     not scheduled, before the habit started, or after it stopped
+    const HABIT_HISTORY_WEEKS = 26;
+    const HABIT_WEEK_OPTIONS = [4, 12, 26];
+    // A habit with no occurrence for this long has stopped; the days after its
+    // last one are not counted as misses.
+    const HABIT_ENDED_DAYS = 14;
+
+    const habitDayOf = (task) => {
+      const { dueStart } = getDueBounds(task);
+      if (dueStart !== null) return toLocalDate(new Date(dueStart));
+      if (task.isDone && task.doneOn) return toLocalDate(new Date(task.doneOn));
+      if (typeof task.created === 'number' && task.created > 0) return toLocalDate(new Date(task.created));
+      return null;
+    };
+
+    const addDays = (dateStr, n) => {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + n);
+      return toLocalDate(d);
+    };
+
+    // The first day of the week `weeksBack` weeks before the one holding `today`.
+    const habitWeekStart = (today, weeksBack) => {
+      const d = new Date(today + 'T00:00:00');
+      d.setDate(d.getDate() - daysSinceWeekStart(d) - 7 * weeksBack);
+      return toLocalDate(d);
+    };
+
+    const buildHabits = (ctx, opts) => {
+      const o = opts || {};
+      const today = o.today || toLocalDate(new Date());
+      const weeks = HABIT_WEEK_OPTIONS.indexOf(Number(o.weeks)) !== -1 ? Number(o.weeks) : 12;
+      const histFrom = habitWeekStart(today, HABIT_HISTORY_WEEKS - 1);
+      const from = habitWeekStart(today, weeks - 1);
+      const allDays = getDatesInRange(histFrom, today);
+      const useRepeatId = getSetting('habitSource') === 'repeat' && habitFieldPresent(ctx.visibleTasks);
+
+      const groups = new Map();
+      ctx.visibleTasks.forEach(task => {
+        const key = habitKeyOf(task, useRepeatId);
+        if (!key) return;
+        const day = habitDayOf(task);
+        if (!day || day < histFrom || day > today) return;
+        let g = groups.get(key);
+        if (!g) { g = { key, name: '', first: day, last: '', occ: new Map() }; groups.set(key, g); }
+        g.occ.set(day, g.occ.get(day) === true || !!task.isDone);
+        if (day < g.first) g.first = day;
+        if (day >= g.last) { g.last = day; g.name = task.title || t('ENTITY.UNTITLED_TASK'); }
+      });
+
+      // Grouping by title turns every one-off task into a "habit" of one, so it
+      // asks for more evidence than a real repeat id does.
+      const minDays = useRepeatId ? 2 : 4;
+      const habits = [];
+      groups.forEach(g => {
+        if (g.occ.size < minDays) return;
+        const perWeekday = [0, 0, 0, 0, 0, 0, 0];
+        g.occ.forEach((done, day) => { perWeekday[new Date(day + 'T00:00:00').getDay()]++; });
+        const most = Math.max(...perWeekday);
+        const scheduled = perWeekday.map(n => n > 0 && n >= Math.max(1, Math.ceil(most * 0.3)));
+        const ended = getDatesInRange(g.last, today).length - 1 > HABIT_ENDED_DAYS;
+
+        const stateOf = (day) => {
+          if (g.occ.has(day)) return g.occ.get(day) ? 'done' : (day === today ? 'today' : 'missed');
+          if (day < g.first || (ended && day > g.last)) return 'off';
+          if (!scheduled[new Date(day + 'T00:00:00').getDay()]) return 'off';
+          return day === today ? 'today' : 'missed';
+        };
+        const days = allDays.map(date => ({ date, state: stateOf(date) }));
+
+        let streak = 0;
+        for (let i = days.length - 1; i >= 0; i--) {
+          const st = days[i].state;
+          if (st === 'done') streak++;
+          else if (st === 'missed') break;
+        }
+        const shown = days.filter(d => d.date >= from);
+        let best = 0, run = 0, done = 0, missed = 0;
+        shown.forEach(d => {
+          if (d.state === 'done') { done++; run++; best = Math.max(best, run); }
+          else if (d.state === 'missed') { missed++; run = 0; }
+        });
+        const weekly = [];
+        for (let w = 0; w < weeks; w++) {
+          const start = addDays(from, w * 7);
+          const wk = shown.filter(d => d.date >= start && d.date < addDays(start, 7));
+          const wDone = wk.filter(d => d.state === 'done').length;
+          const wDue = wDone + wk.filter(d => d.state === 'missed').length;
+          weekly.push({ start, done: wDone, due: wDue, rate: wDue ? wDone / wDue : null });
+        }
+        habits.push({
+          key: g.key, name: g.name, last: g.last, ended,
+          weekdays: [0, 1, 2, 3, 4, 5, 6].filter(d => scheduled[d]),
+          days: shown, streak, best, done, due: done + missed,
+          rate: done + missed ? done / (done + missed) : null,
+          weekly
+        });
+      });
+      habits.sort((a, b) => (a.ended - b.ended) || b.last.localeCompare(a.last) || a.name.localeCompare(b.name));
+      return { habits, from, to: today, weeks, usedRepeatId: useRepeatId };
+    };
+
+    const habitScheduleLabel = (weekdays) => {
+      const key = weekdays.join(',');
+      if (key === '0,1,2,3,4,5,6') return t('HABITS.EVERY_DAY');
+      if (key === '1,2,3,4,5') return t('HABITS.WEEKDAYS');
+      if (key === '0,6') return t('HABITS.WEEKENDS');
+      const start = Number(getSetting('weekStartsOn')) || 0;
+      return weekdays.slice().sort((a, b) => ((a - start + 7) % 7) - ((b - start + 7) % 7))
+        .map(d => weekdayName(d, 'short')).join(', ');
+    };
+
+    // "5 days" for a daily habit; "5 times" for one that skips days, where a run
+    // of five covers more than five days.
+    const habitRunLabel = (n, habit) => t(habit.weekdays.length === 7 ? 'HABITS.DAYS' : 'HABITS.TIMES', { count: n });
+    const pct = (rate) => rate === null ? '—' : `${Math.round(rate * 100)}%`;
+
+    const habitColors = () => {
+      const ramp = getHeatmapRamp(5);
+      const light = isLightSurface();
+      // Not the heatmap's "nothing tracked" colour: that one is meant to recede,
+      // and a miss is the thing a habit tracker exists to show.
+      return {
+        done: ramp.colors[3],
+        missed: light ? '#c3c9cf' : '#4a5158',
+        off: light ? '#dfe3e6' : '#30363c',
+        bar: ramp.colors[3],
+        barLow: ramp.colors[1]
+      };
+    };
+
+    const renderHabitSpanButtons = () => {
+      const box = document.getElementById('hb-span-toggle');
+      box.innerHTML = '';
+      HABIT_WEEK_OPTIONS.forEach(n => {
+        const btn = mkEl('button', 'dim-btn' + (n === currentHabitWeeks ? ' active' : ''), t('HABITS.WEEKS', { count: n }));
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(n === currentHabitWeeks));
+        btn.addEventListener('click', () => {
+          currentHabitWeeks = n;
+          rememberSetting('habitsWeeksLast', String(n));
+          renderHabits();
+        });
+        box.appendChild(btn);
+      });
+    };
+
+    const renderHabitLegend = (colors) => {
+      const el = document.getElementById('hb-legend');
+      el.innerHTML = '';
+      [['done', 'HABITS.DONE'], ['missed', 'HABITS.MISSED'], ['today', 'HABITS.DUE_TODAY'], ['off', 'HABITS.OFF']].forEach(([state, key]) => {
+        const svg = svgEl('svg', { width: 11, height: 11, viewBox: '0 0 11 11', class: 'hm-legend-cells', 'aria-hidden': 'true' });
+        svg.appendChild(habitCell(state, colors, { x: 0.5, y: 0.5, width: 10, height: 10 }, t(key)));
+        el.appendChild(svg);
+        el.appendChild(mkEl('span', '', t(key)));
+      });
+    };
+
+    const habitCell = (state, colors, attrs, titleText) => {
+      const fill = state === 'done' ? colors.done : state === 'missed' ? colors.missed : 'none';
+      const stroke = state === 'today' ? colors.done : state === 'off' ? colors.off : 'none';
+      const rect = svgEl('rect', Object.assign({ rx: 2, fill, stroke, 'stroke-width': 1 }, attrs));
+      const title = svgEl('title');
+      title.textContent = titleText;
+      rect.appendChild(title);
+      return rect;
+    };
+
+    // Weeks across, weekdays down — the same shape as the heatmap's calendar.
+    const renderHabitGrid = (habit, colors, from) => {
+      const cols = Math.ceil(habit.days.length / 7);
+      const CELL = cols > 12 ? 12 : 14, PITCH = CELL + 4;
+      const width = cols * PITCH, height = 7 * PITCH;
+      const svg = svgEl('svg', {
+        width, height, viewBox: `0 0 ${width} ${height}`, role: 'img',
+        'aria-label': t('HABITS.GRID_ARIA', { name: habit.name, rate: pct(habit.rate), range: t('HABITS.WEEKS', { count: cols }) })
+      });
+      const stateWord = { done: t('HABITS.DONE'), missed: t('HABITS.MISSED'), today: t('HABITS.DUE_TODAY'), off: t('HABITS.OFF') };
+      habit.days.forEach((d, i) => {
+        svg.appendChild(habitCell(d.state, colors,
+          { x: Math.floor(i / 7) * PITCH + 0.5, y: (i % 7) * PITCH + 0.5, width: CELL - 1, height: CELL - 1 },
+          t('HABITS.CELL', { date: formatDateShort(d.date), state: stateWord[d.state] })));
+      });
+      return svg;
+    };
+
+    const renderHabitTrend = (habit, colors) => {
+      const host = document.getElementById('hb-trend');
+      host.innerHTML = '';
+      const W = habit.weekly.length;
+      const LEFT = 40, TOP = 8, H = 140, BOTTOM = 18, GAP = 4;
+      // Bars share the card's width (JSDOM has none, hence the fallback).
+      const avail = Math.max(320, (host.clientWidth || 760) - LEFT - 4);
+      const BAR = Math.max(6, Math.min(56, Math.floor(avail / W) - GAP));
+      const width = LEFT + W * (BAR + GAP), height = TOP + H + BOTTOM;
+      const muted = cssVar('--text-color-muted', '#9e9e9e');
+      const grid = cssVar('--divider-color', '#333333');
+      const svg = svgEl('svg', {
+        width, height, viewBox: `0 0 ${width} ${height}`, role: 'img',
+        'aria-label': t('HABITS.TREND_ARIA', { name: habit.name, rates: habit.weekly.map(w => pct(w.rate)).join(', ') })
+      });
+      [0, 0.5, 1].forEach(f => {
+        const y = TOP + H - f * H;
+        svg.appendChild(svgEl('line', { x1: LEFT, x2: width, y1: y, y2: y, stroke: grid, 'stroke-width': 1 }));
+        svg.appendChild(svgTextEl({ x: LEFT - 6, y: y + 3, 'text-anchor': 'end', 'font-size': 10, fill: muted }, `${f * 100}%`));
+      });
+      habit.weekly.forEach((w, i) => {
+        const x = LEFT + i * (BAR + GAP) + GAP / 2;
+        const label = formatDateShort(w.start);
+        if (w.rate === null) return;
+        const h = Math.max(1, w.rate * H);
+        const rect = svgEl('rect', { x, y: TOP + H - h, width: BAR, height: h, rx: 2, fill: w.rate >= 0.5 ? colors.bar : colors.barLow });
+        const title = svgEl('title');
+        title.textContent = t('HABITS.WEEK_BAR', { date: label, rate: pct(w.rate), done: w.done, due: w.due });
+        rect.appendChild(title);
+        svg.appendChild(rect);
+      });
+      svg.appendChild(svgTextEl({ x: LEFT, y: height - 4, 'font-size': 10, fill: muted }, formatDateShort(habit.weekly[0].start)));
+      svg.appendChild(svgTextEl({ x: width, y: height - 4, 'text-anchor': 'end', 'font-size': 10, fill: muted }, t('HABITS.THIS_WEEK')));
+      host.appendChild(svg);
+
+      const rates = habit.weekly.filter(w => w.rate !== null).map(w => w.rate);
+      const half = Math.floor(rates.length / 2);
+      const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+      const delta = rates.length >= 2 ? Math.round((avg(rates.slice(half)) - avg(rates.slice(0, half))) * 100) : 0;
+      const stats = document.getElementById('hb-trend-stats');
+      stats.innerHTML = '';
+      stats.appendChild(heatmapStat(t('HABITS.AVERAGE'), pct(habit.rate)));
+      stats.appendChild(heatmapStat(t('HABITS.BEST_WEEK'), rates.length ? pct(Math.max(...rates)) : '—'));
+      stats.appendChild(heatmapStat(t('HABITS.TREND_LABEL'),
+        delta > 0 ? t('HABITS.TREND_UP', { count: delta }) : delta < 0 ? t('HABITS.TREND_DOWN', { count: -delta }) : t('HABITS.TREND_FLAT')));
+    };
+
+    // Like the heatmap, skipped while off screen and drawn when the tab opens.
+    const renderHabits = (opts) => {
+      const view = document.getElementById('view-habits');
+      if (!view || (opts && opts.onlyIfVisible && view.classList.contains('hidden'))) return;
+      const ctx = latestTaskContext || buildTaskContext(cachedTasks, cachedProjects, cachedTags);
+      const data = buildHabits(ctx, { weeks: currentHabitWeeks });
+      latestHabits = data;
+      window.latestHabits = data;
+      const colors = habitColors();
+      renderHabitSpanButtons();
+      renderHabitLegend(colors);
+
+      const note = document.getElementById('hb-note');
+      const fellBack = getSetting('habitSource') === 'repeat' && !data.usedRepeatId && data.habits.length > 0;
+      note.textContent = fellBack ? t('HABITS.NOTE_TITLES') : '';
+      note.classList.toggle('hidden', !fellBack);
+
+      const list = document.getElementById('hb-list');
+      list.innerHTML = '';
+      const trendCard = document.getElementById('hb-trend-card');
+      if (data.habits.length === 0) {
+        list.appendChild(mkEl('div', 'hm-empty', t('HABITS.EMPTY')));
+        trendCard.classList.add('hidden');
+        return;
+      }
+      trendCard.classList.remove('hidden');
+      if (!data.habits.some(h => h.key === currentHabitKey)) currentHabitKey = data.habits[0].key;
+
+      data.habits.forEach(habit => {
+        const on = habit.key === currentHabitKey;
+        const row = mkEl('div', 'hb-row' + (on ? ' selected' : ''));
+        const nameBox = mkEl('div', 'hb-name');
+        const pick = mkEl('button', 'hb-pick', habit.name);
+        pick.type = 'button';
+        pick.title = habit.name;
+        pick.setAttribute('aria-pressed', String(on));
+        pick.addEventListener('click', () => { currentHabitKey = habit.key; renderHabits(); });
+        nameBox.appendChild(pick);
+        nameBox.appendChild(mkEl('div', 'hb-sched', habit.ended ? t('HABITS.STOPPED') : habitScheduleLabel(habit.weekdays)));
+        row.appendChild(nameBox);
+        const gridBox = mkEl('div', 'hb-grid');
+        gridBox.appendChild(renderHabitGrid(habit, colors, data.from));
+        row.appendChild(gridBox);
+        const stats = mkEl('div', 'hm-stats');
+        stats.appendChild(heatmapStat(t('HABITS.STREAK'), habitRunLabel(habit.streak, habit)));
+        stats.appendChild(heatmapStat(t('HABITS.BEST'), habitRunLabel(habit.best, habit)));
+        stats.appendChild(heatmapStat(t('HABITS.COMPLETED'), pct(habit.rate)));
+        row.appendChild(stats);
+        list.appendChild(row);
+      });
+
+      const sel = data.habits.find(h => h.key === currentHabitKey);
+      document.getElementById('hb-trend-title').textContent = t('HABITS.TREND_FOR', { name: sel.name });
+      renderHabitTrend(sel, colors);
+    };
+
     const getActiveViewNode = () => {
       // `label` is shown to the user (print header); `fileLabel` stays English so
       // export filenames don't change, or lose every character, with the language.
@@ -4327,7 +4739,8 @@
         { key: 'dashboard', labelKey: 'TABS.DASHBOARD' },
         { key: 'details', labelKey: 'TABS.DETAILS' },
         { key: 'drilldown', labelKey: 'TABS.DRILLDOWN' },
-        { key: 'heatmap', labelKey: 'TABS.HEATMAP' }
+        { key: 'heatmap', labelKey: 'TABS.HEATMAP' },
+        { key: 'habits', labelKey: 'TABS.HABITS' }
       ];
       const active = tabs.find(tab => !document.getElementById(`view-${tab.key}`).classList.contains('hidden')) || tabs[0];
       return {
@@ -4730,11 +5143,11 @@
     if (typeof window.addEventListener === 'function') {
       window.addEventListener('beforeprint', () => {
         heatmapForceLight = true;
-        try { renderHeatmap({ onlyIfVisible: true }); } catch (e) { debugWarn('[sp-dashboard] print repaint failed', e); }
+        try { renderHeatmap({ onlyIfVisible: true }); renderHabits({ onlyIfVisible: true }); } catch (e) { debugWarn('[sp-dashboard] print repaint failed', e); }
       });
       window.addEventListener('afterprint', () => {
         heatmapForceLight = false;
-        try { renderHeatmap({ onlyIfVisible: true }); } catch (e) { debugWarn('[sp-dashboard] print restore failed', e); }
+        try { renderHeatmap({ onlyIfVisible: true }); renderHabits({ onlyIfVisible: true }); } catch (e) { debugWarn('[sp-dashboard] print restore failed', e); }
       });
     }
 
@@ -4792,6 +5205,14 @@
         const fmt = heatmapFormatter(hm.metric);
         rows.push(row([dimHeaderFor(hm.dim), ...hm.days.map(formatDateShort)]));
         hm.rows.forEach(r => rows.push(row([r.label, ...r.cells.map(v => (v > 0 ? fmt(v) : ''))])));
+        return rows.join('\n');
+      }
+
+      if (tabKey === 'habits') {
+        const hb = window.latestHabits || latestHabits;
+        if (!hb || !hb.habits.length) return row(['No habit data']);
+        rows.push(row(['Habit', 'Done', 'Scheduled', 'Completed', 'Current streak', 'Best streak']));
+        hb.habits.forEach(h => rows.push(row([h.name, h.done, h.due, pct(h.rate), h.streak, h.best])));
         return rows.join('\n');
       }
 
@@ -4894,6 +5315,12 @@
           [...hm.rows].sort((a, c) => c.total - a.total)
             .forEach(r => lines.push(`• ${t('SUMMARY.LINE', { label: hmRowLabel(r, hm.dim), value: fmt(r.total) })}`));
         }
+      } else if (tabKey === 'habits') {
+        const hb = window.latestHabits || latestHabits;
+        if (!hb || !hb.habits.length) return t('HABITS.EMPTY');
+        lines.push(`${b}${t('TABS.HABITS')}${b} (${formatDateShort(hb.from)} – ${formatDateShort(hb.to)})`);
+        hb.habits.forEach(h => lines.push(`• ${t('HABITS.SUMMARY_LINE', {
+          name: h.name, rate: pct(h.rate), streak: habitRunLabel(h.streak, h), best: habitRunLabel(h.best, h) })}`));
       } else {
         lines.push(`${b}${t('SUMMARY.DASHBOARD_TITLE')}${b}${suffix}`);
         lines.push(bullet('STATS.TOTAL_TIME', formatTime(m.totalTimeSpent)));
@@ -5060,7 +5487,9 @@
               sOpt('time', 'SETTINGS.OPTIONS.STAT_TIME'), sOpt('completed', 'SETTINGS.OPTIONS.METRIC_COMPLETED'),
               sOpt('overdue', 'SETTINGS.OPTIONS.METRIC_OVERDUE'), sOpt('late', 'SETTINGS.OPTIONS.METRIC_LATE')] }] },
           { labelKey: 'SETTINGS.ROWS.PAGE_SIZE',
-            controls: [{ type: 'seg', key: 'tablePageSize', numeric: true, options: SETTING_OPTIONS.tablePageSize }] }
+            controls: [{ type: 'seg', key: 'tablePageSize', numeric: true, options: SETTING_OPTIONS.tablePageSize }] },
+          { labelKey: 'SETTINGS.ROWS.HABITS_TAB', hintKey: 'SETTINGS.ROWS.HABITS_TAB_HINT',
+            controls: [{ type: 'toggle', key: 'habitsTab' }] }
         ]
       },
       {
@@ -5405,6 +5834,7 @@
     // every edit, which is what lets the modal have no Save button.
     const applySettings = ({ reprocess = true } = {}) => {
       applyAppearance();
+      applyHabitsTab();
       restartLiveUpdate();
       currentSort = { key: getSetting('sortKey'), dir: getSetting('sortDir') };
       // Any setting can change what the heatmap aggregate contains, so the
@@ -5722,6 +6152,8 @@
     window.renderHeatmap = renderHeatmap;
     window.setHeatmapDim = setHeatmapDim;
     window.habitKeyOf = habitKeyOf;
+    window.buildHabits = buildHabits;
+    window.renderHabits = renderHabits;
     window.HEATMAP_DIM_OPTIONS = HEATMAP_DIM_OPTIONS;
     window.HEATMAP_METRIC_OPTIONS = HEATMAP_METRIC_OPTIONS;
     /* BUILD:TEST-EXPORTS-END */
@@ -5936,6 +6368,7 @@
         // tasks occupy, so it cannot disturb the views built around them.
         const rng = (() => { let s = 20260827; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
         const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+        const habitRng = (() => { let s = 34; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
         const HISTORY_PROJECTS = ['p1', 'p2', 'p3'];
         const HISTORY_TAGS = [['tag-fe'], ['tag-be'], ['tag-ux'], ['tag-be', 'tag-fe']];
         const HISTORY_TITLES = ['Refactor the parser', 'Review PRs', 'Client call', 'Write tests',
@@ -5955,6 +6388,18 @@
           const iso = toLocalDate(cursor);
           if (iso >= '2026-02-17' && iso <= '2026-02-22') continue;
           const weekday = cursor.getDay();
+          // A daily habit with no tracked time, for the Habits tab. Its own
+          // generator, so the rest of the history comes out exactly as before.
+          if (habitRng() < (back > 120 ? 0.55 : 0.85)) {
+            const at = new Date(cursor);
+            at.setHours(7, 30, 0, 0);
+            cachedTasks.push({
+              id: `mock-s-${back}`, parentId: null, title: 'Stretch',
+              repeatCfgId: 'repeat-stretch', dueDay: iso,
+              isDone: true, doneOn: at.getTime(), projectId: null, tagIds: [],
+              timeSpentOnDay: {}
+            });
+          }
           // Weekends are quiet rather than empty, which is most of what makes a
           // heatmap worth looking at in the first place.
           if (rng() > ((weekday === 0 || weekday === 6) ? 0.2 : 0.85)) continue;

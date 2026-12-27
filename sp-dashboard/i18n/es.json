@@ -25,7 +25,8 @@
     "HEATMAP": "Mapa de calor",
     "SETTINGS": "Ajustes",
     "SHARE": "Compartir",
-    "SHARE_TITLE": "Compartir esta pestaña"
+    "SHARE_TITLE": "Compartir esta pestaña",
+    "HABITS": "Hábitos"
   },
   "SHARE_MENU": {
     "COPY_IMAGE": "Copiar imagen",
@@ -329,7 +330,9 @@
       "DEBUG_LOGGING_HINT": "Desactivado por defecto: una línea de registro por tarea en cada actualización",
       "EXPORT_FILENAME": "Nombre del archivo exportado",
       "EXPORT_FILENAME_HINT": "Lo usa Descargar PNG. Comodines: {tab} {range} {date}",
-      "SUMMARY_FORMAT": "Copiar el resumen como"
+      "SUMMARY_FORMAT": "Copiar el resumen como",
+      "HABITS_TAB": "Mostrar la pestaña Hábitos",
+      "HABITS_TAB_HINT": "Añade una pestaña que sigue tus tareas repetidas como hábitos: una cuadrícula por días, rachas y cómo ha cambiado el porcentaje completado"
     },
     "OPTIONS": {
       "METRIC_TIME": "Tiempo registrado",
@@ -402,5 +405,49 @@
       "STEPS": "tonos",
       "ROWS": "filas"
     }
+  },
+  "HABITS": {
+    "INTRO": "Tus tareas repetidas, día a día. Los días programados de un hábito son los días de la semana en que sueles hacerlo. Elige un hábito para ver cómo ha cambiado su porcentaje completado.",
+    "RANGE": "Intervalo",
+    "WEEKS": {
+      "one": "{{count}} semana",
+      "other": "{{count}} semanas"
+    },
+    "DONE": "Hecho",
+    "MISSED": "No hecho",
+    "DUE_TODAY": "Para hoy",
+    "OFF": "No programado",
+    "STREAK": "Racha",
+    "BEST": "Mejor",
+    "COMPLETED": "Completado",
+    "DAYS": {
+      "one": "{{count}} día",
+      "other": "{{count}} días"
+    },
+    "TIMES": {
+      "one": "{{count}} vez",
+      "other": "{{count}} veces"
+    },
+    "EVERY_DAY": "Todos los días",
+    "WEEKDAYS": "Entre semana",
+    "WEEKENDS": "Fines de semana",
+    "STOPPED": "Sin repetirse últimamente",
+    "TREND": "Porcentaje completado a lo largo del tiempo",
+    "TREND_FOR": "Porcentaje completado a lo largo del tiempo: {{name}}",
+    "TREND_SUB": "Parte de los días programados que se completaron, semana a semana",
+    "AVERAGE": "Media",
+    "BEST_WEEK": "Mejor semana",
+    "TREND_LABEL": "Tendencia",
+    "TREND_UP": "Sube {{count}} pts",
+    "TREND_DOWN": "Baja {{count}} pts",
+    "TREND_FLAT": "Estable",
+    "THIS_WEEK": "Esta semana",
+    "CELL": "{{date}}: {{state}}",
+    "GRID_ARIA": "{{name}}: {{rate}} de los días programados completados en {{range}}",
+    "TREND_ARIA": "{{name}}, porcentaje completado por semana: {{rates}}",
+    "WEEK_BAR": "Semana del {{date}}: {{rate}} ({{done}} de {{due}})",
+    "EMPTY": "No hay tareas repetidas en las últimas 26 semanas. Aquí un hábito es una tarea configurada para repetirse en Super Productivity.",
+    "NOTE_TITLES": "Super Productivity no indicó qué tareas se repiten, así que los hábitos se agrupan por título de tarea.",
+    "SUMMARY_LINE": "{{name}}: {{rate}} completado, racha {{streak}}, mejor {{best}}"
   }
 }

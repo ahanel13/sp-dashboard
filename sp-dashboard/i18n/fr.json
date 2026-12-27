@@ -25,7 +25,8 @@
     "HEATMAP": "Carte de chaleur",
     "SETTINGS": "Réglages",
     "SHARE": "Partager",
-    "SHARE_TITLE": "Partager cet onglet"
+    "SHARE_TITLE": "Partager cet onglet",
+    "HABITS": "Habitudes"
   },
   "SHARE_MENU": {
     "COPY_IMAGE": "Copier l’image",
@@ -329,7 +330,9 @@
       "DEBUG_LOGGING_HINT": "Désactivé par défaut : une ligne de journal par tâche et par actualisation",
       "EXPORT_FILENAME": "Nom du fichier exporté",
       "EXPORT_FILENAME_HINT": "Utilisé par Télécharger en PNG. Jetons : {tab} {range} {date}",
-      "SUMMARY_FORMAT": "Copier le résumé texte sous forme de"
+      "SUMMARY_FORMAT": "Copier le résumé texte sous forme de",
+      "HABITS_TAB": "Afficher l’onglet Habitudes",
+      "HABITS_TAB_HINT": "Ajoute un onglet qui suit vos tâches répétées comme des habitudes : une grille par jour, les séries et l’évolution du taux de réalisation"
     },
     "OPTIONS": {
       "METRIC_TIME": "Temps suivi",
@@ -402,5 +405,49 @@
       "STEPS": "niveaux",
       "ROWS": "lignes"
     }
+  },
+  "HABITS": {
+    "INTRO": "Vos tâches répétées, jour après jour. Les jours prévus d’une habitude sont les jours de la semaine où vous la faites habituellement. Choisissez une habitude pour voir l’évolution de son taux de réalisation.",
+    "RANGE": "Période",
+    "WEEKS": {
+      "one": "{{count}} semaine",
+      "other": "{{count}} semaines"
+    },
+    "DONE": "Fait",
+    "MISSED": "Manqué",
+    "DUE_TODAY": "Prévu aujourd’hui",
+    "OFF": "Non prévu",
+    "STREAK": "Série",
+    "BEST": "Record",
+    "COMPLETED": "Réalisé",
+    "DAYS": {
+      "one": "{{count}} jour",
+      "other": "{{count}} jours"
+    },
+    "TIMES": {
+      "one": "{{count}} fois",
+      "other": "{{count}} fois"
+    },
+    "EVERY_DAY": "Tous les jours",
+    "WEEKDAYS": "En semaine",
+    "WEEKENDS": "Le week-end",
+    "STOPPED": "Plus répétée récemment",
+    "TREND": "Taux de réalisation dans le temps",
+    "TREND_FOR": "Taux de réalisation dans le temps : {{name}}",
+    "TREND_SUB": "Part des jours prévus réalisés, semaine par semaine",
+    "AVERAGE": "Moyenne",
+    "BEST_WEEK": "Meilleure semaine",
+    "TREND_LABEL": "Tendance",
+    "TREND_UP": "En hausse de {{count}} pts",
+    "TREND_DOWN": "En baisse de {{count}} pts",
+    "TREND_FLAT": "Stable",
+    "THIS_WEEK": "Cette semaine",
+    "CELL": "{{date}} : {{state}}",
+    "GRID_ARIA": "{{name}} : {{rate}} des jours prévus réalisés sur {{range}}",
+    "TREND_ARIA": "{{name}}, taux de réalisation par semaine : {{rates}}",
+    "WEEK_BAR": "Semaine du {{date}} : {{rate}} ({{done}} sur {{due}})",
+    "EMPTY": "Aucune tâche répétée ces 26 dernières semaines. Ici, une habitude est une tâche configurée pour se répéter dans Super Productivity.",
+    "NOTE_TITLES": "Super Productivity n’a pas indiqué quelles tâches se répètent, les habitudes sont donc regroupées par titre de tâche.",
+    "SUMMARY_LINE": "{{name}} : {{rate}} réalisé, série {{streak}}, record {{best}}"
   }
 }

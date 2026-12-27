@@ -284,6 +284,28 @@ buildPunchcard(ctx, from, to) → renderPunchcard()  — weekday × hour
   `repeatCfgId` when the host sends it and falls back to normalised titles when it doesn't
   (`habitSource`). The field is not in the documented plugin payload, so it is feature-detected.
 
+### Habits tab
+
+A fifth tab, **off by default** (`habitsTab`, Settings › Appearance). `tabEnabled()` makes
+`switchTab` treat it as missing while it's off, so a pinned or remembered `habits` opening tab
+falls back to Dashboard, and `applyHabitsTab()` (from `applySettings`) hides the button and
+leaves the tab if it's switched off while open.
+
+```
+buildHabits(ctx, {today, weeks}) → renderHabits()   rows: day grid + streak / best / completed
+                                                    card: weekly completion rate of the picked habit
+```
+
+- **Same habits as the heatmap.** `habitKeyOf` / `habitSource` group the occurrences; a
+  title-grouped habit needs four days, a repeat-id one two, or every one-off task would be listed.
+- **Super Productivity sends no schedule.** A habit's scheduled weekdays are inferred from its
+  last 26 weeks (any weekday holding at least 30% of the busiest weekday's occurrences). A scheduled
+  day with nothing completed is a miss whether the host kept an open occurrence or created none.
+  Today is "due", never a miss. A habit with nothing for 14 days has stopped: no misses after it.
+- An occurrence belongs to its due day (`getDueBounds`), else its done day, else `created`.
+- Drawn as SVG `<rect>` with `<title>` like the heatmap (prints, and names every cell). Missed
+  is its own colour, not `HEATMAP_EMPTY`, which is meant to recede.
+
 Tracked time is **day-granular** (`timeSpentOnDay: {'2026-02-22': ms}`). There is no hour-of-day
 signal for it anywhere in the payload — the punchcard is completions only, from the `doneOn` epoch.
 

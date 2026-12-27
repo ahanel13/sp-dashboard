@@ -25,7 +25,8 @@
     "HEATMAP": "Heatmap",
     "SETTINGS": "Settings",
     "SHARE": "Share",
-    "SHARE_TITLE": "Share this tab"
+    "SHARE_TITLE": "Share this tab",
+    "HABITS": "Habits"
   },
   "SHARE_MENU": {
     "COPY_IMAGE": "Copy image",
@@ -329,7 +330,9 @@
       "DEBUG_LOGGING_HINT": "Off by default: one log line per task, per refresh",
       "EXPORT_FILENAME": "Export filename",
       "EXPORT_FILENAME_HINT": "Used by Download PNG. Tokens: {tab} {range} {date}",
-      "SUMMARY_FORMAT": "Copy text summary as"
+      "SUMMARY_FORMAT": "Copy text summary as",
+      "HABITS_TAB": "Show the Habits tab",
+      "HABITS_TAB_HINT": "Adds a tab that tracks your repeating tasks as habits: a day grid, streaks, and how the completion rate has moved"
     },
     "OPTIONS": {
       "METRIC_TIME": "Time tracked",
@@ -402,5 +405,49 @@
       "STEPS": "steps",
       "ROWS": "rows"
     }
+  },
+  "HABITS": {
+    "INTRO": "Your repeating tasks, day by day. A habit's scheduled days are the weekdays you usually do it on. Pick a habit to see how its completion rate has moved.",
+    "RANGE": "Range",
+    "WEEKS": {
+      "one": "{{count}} week",
+      "other": "{{count}} weeks"
+    },
+    "DONE": "Done",
+    "MISSED": "Missed",
+    "DUE_TODAY": "Due today",
+    "OFF": "Not scheduled",
+    "STREAK": "Streak",
+    "BEST": "Best",
+    "COMPLETED": "Completed",
+    "DAYS": {
+      "one": "{{count}} day",
+      "other": "{{count}} days"
+    },
+    "TIMES": {
+      "one": "{{count}} time",
+      "other": "{{count}} times"
+    },
+    "EVERY_DAY": "Every day",
+    "WEEKDAYS": "Weekdays",
+    "WEEKENDS": "Weekends",
+    "STOPPED": "Not repeated lately",
+    "TREND": "Completion rate over time",
+    "TREND_FOR": "Completion rate over time: {{name}}",
+    "TREND_SUB": "Share of scheduled days completed, week by week",
+    "AVERAGE": "Average",
+    "BEST_WEEK": "Best week",
+    "TREND_LABEL": "Trend",
+    "TREND_UP": "Up {{count}} pts",
+    "TREND_DOWN": "Down {{count}} pts",
+    "TREND_FLAT": "Flat",
+    "THIS_WEEK": "This week",
+    "CELL": "{{date}}: {{state}}",
+    "GRID_ARIA": "{{name}}: {{rate}} of scheduled days completed over {{range}}",
+    "TREND_ARIA": "{{name}}, weekly completion rate: {{rates}}",
+    "WEEK_BAR": "Week of {{date}}: {{rate}} ({{done}} of {{due}})",
+    "EMPTY": "No repeating tasks in the last 26 weeks. A habit here is a task set to repeat in Super Productivity.",
+    "NOTE_TITLES": "Super Productivity didn't say which tasks repeat, so habits are grouped by task title.",
+    "SUMMARY_LINE": "{{name}}: {{rate}} completed, streak {{streak}}, best {{best}}"
   }
 }

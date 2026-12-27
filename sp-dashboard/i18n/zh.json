@@ -25,7 +25,8 @@
     "HEATMAP": "热力图",
     "SETTINGS": "设置",
     "SHARE": "分享",
-    "SHARE_TITLE": "分享当前页面"
+    "SHARE_TITLE": "分享当前页面",
+    "HABITS": "习惯"
   },
   "SHARE_MENU": {
     "COPY_IMAGE": "复制图片",
@@ -323,7 +324,9 @@
       "DEBUG_LOGGING_HINT": "默认关闭；每次刷新为每项任务记录一行",
       "EXPORT_FILENAME": "导出文件名",
       "EXPORT_FILENAME_HINT": "用于下载 PNG。可用变量：{tab} {range} {date}",
-      "SUMMARY_FORMAT": "文字摘要格式"
+      "SUMMARY_FORMAT": "文字摘要格式",
+      "HABITS_TAB": "显示“习惯”标签页",
+      "HABITS_TAB_HINT": "添加一个标签页，把重复任务当作习惯来追踪：按天的网格、连续天数，以及完成率的变化"
     },
     "OPTIONS": {
       "METRIC_TIME": "记录时长",
@@ -390,5 +393,46 @@
       "STEPS": "级",
       "ROWS": "行"
     }
+  },
+  "HABITS": {
+    "INTRO": "你的重复任务，逐日呈现。一个习惯的计划日是你通常完成它的星期几。选择一个习惯，查看它的完成率如何变化。",
+    "RANGE": "范围",
+    "WEEKS": {
+      "other": "{{count}} 周"
+    },
+    "DONE": "已完成",
+    "MISSED": "未完成",
+    "DUE_TODAY": "今天到期",
+    "OFF": "未计划",
+    "STREAK": "连续",
+    "BEST": "最长",
+    "COMPLETED": "完成率",
+    "DAYS": {
+      "other": "{{count}} 天"
+    },
+    "TIMES": {
+      "other": "{{count}} 次"
+    },
+    "EVERY_DAY": "每天",
+    "WEEKDAYS": "工作日",
+    "WEEKENDS": "周末",
+    "STOPPED": "最近未重复",
+    "TREND": "完成率变化",
+    "TREND_FOR": "完成率变化：{{name}}",
+    "TREND_SUB": "每周计划日中已完成的比例",
+    "AVERAGE": "平均",
+    "BEST_WEEK": "最佳一周",
+    "TREND_LABEL": "趋势",
+    "TREND_UP": "上升 {{count}} 个百分点",
+    "TREND_DOWN": "下降 {{count}} 个百分点",
+    "TREND_FLAT": "持平",
+    "THIS_WEEK": "本周",
+    "CELL": "{{date}}：{{state}}",
+    "GRID_ARIA": "{{name}}：{{range}}内完成了 {{rate}} 的计划日",
+    "TREND_ARIA": "{{name}}，每周完成率：{{rates}}",
+    "WEEK_BAR": "{{date}} 当周：{{rate}}（{{due}} 天中完成 {{done}} 天）",
+    "EMPTY": "过去 26 周内没有重复任务。这里的习惯是指在 Super Productivity 中设为重复的任务。",
+    "NOTE_TITLES": "Super Productivity 没有说明哪些任务是重复的，因此按任务标题归为习惯。",
+    "SUMMARY_LINE": "{{name}}：完成率 {{rate}}，连续 {{streak}}，最长 {{best}}"
   }
 }
