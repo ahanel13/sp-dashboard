@@ -199,6 +199,13 @@
     .dim-toggle { display: inline-flex; border: 1px solid var(--divider-color, #333); border-radius: 0.375rem; overflow: hidden; }
     .dim-btn { background: none; border: none; padding: 0.375rem 1rem; font-size: 0.875rem; color: var(--text-color-muted, #9e9e9e); cursor: pointer; outline: none; font-weight: 500; }
     .dim-btn.active { background: var(--c-primary, #03a9f4); color: #fff; }
+    /* By Project / Tag in Tag mode: one chip per tag, any number picked (#35). */
+    .drill-tag-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s, 0.5rem) var(--s2, 1rem); flex: 1 1 320px; min-width: 0; }
+    .tag-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
+    .tag-chip { background: none; border: 1px solid var(--divider-color, #333); border-radius: 999px; padding: 0.3rem 0.8rem; font: inherit; font-size: 0.875rem; color: var(--text-color, #fff); cursor: pointer; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag-chip:hover { border-color: var(--c-primary, #03a9f4); }
+    .tag-chip[aria-pressed="true"] { background: var(--c-primary, #03a9f4); border-color: var(--c-primary, #03a9f4); color: #fff; }
+    .drill-match { display: flex; align-items: center; gap: var(--s, 0.5rem); font-size: 0.875rem; color: var(--text-color-muted, #9e9e9e); }
 
     /* --- NATIVE CHARTS --- */
     .chart-container { position: relative; height: 250px; width: 100%; display: flex; justify-content: center; padding-left: 40px; }
@@ -626,6 +633,7 @@
          reason the pie chart is an SVG stroke rather than a conic-gradient). */
       .hm-scroll { overflow: visible !important; }
       .hm-controls, .hm-a11y { display: none !important; }
+      .tag-chip[aria-pressed="false"] { display: none !important; }
       .print-only { display: block; }
       #print-header { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.75rem; }
     }
@@ -880,9 +888,19 @@
             <button id="drill-dim-project" class="dim-btn active" data-i18n="CHARTS.PROJECT">Project</button>
             <button id="drill-dim-tag" class="dim-btn" data-i18n="CHARTS.TAG">Tag</button>
           </div>
-          <div class="control-box" style="flex-direction:row; align-items:center; gap:var(--s,0.5rem);">
+          <div id="drill-entity-box" class="control-box" style="flex-direction:row; align-items:center; gap:var(--s,0.5rem);">
             <label for="drill-entity-select" style="white-space:nowrap; font-size:0.875rem; color:var(--text-color-muted,#9e9e9e);" data-i18n="DRILL.SHOW">Show:</label>
             <select id="drill-entity-select" class="chart-select"></select>
+          </div>
+          <div id="drill-tag-picker" class="drill-tag-picker hidden">
+            <div id="drill-tag-chips" class="tag-chips" role="group" aria-label="Tags" data-i18n-aria-label="DRILL.TAGS"></div>
+            <div class="drill-match">
+              <span id="drill-match-label" data-i18n="DRILL.MATCH">Match</span>
+              <div class="dim-toggle" role="group" aria-labelledby="drill-match-label">
+                <button id="drill-match-all" type="button" class="dim-btn active" aria-pressed="true" data-i18n="DRILL.MATCH_ALL">All of these</button>
+                <button id="drill-match-any" type="button" class="dim-btn" aria-pressed="false" data-i18n="DRILL.MATCH_ANY">Any of these</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1110,6 +1128,7 @@
       pieDimPinned: 'project', pieDimLast: '',
       sortKey: 'date', sortDir: 'desc',
       drillDimMode: 'remember', drillDimPinned: 'project', drillDimLast: '', drillEntityLast: '',
+      drillTagsLast: [], drillTagMatchLast: '',
       heatmapDimMode: 'remember', heatmapDimPinned: 'total', heatmapDimLast: '',
       heatmapMetricMode: 'remember', heatmapMetricPinned: 'time', heatmapMetricLast: '',
 
@@ -1279,6 +1298,7 @@
       pieMetricLast: ['time', 'completed', 'overdue', 'late'],
       pieDimLast: ['project', 'tag'],
       drillDimLast: ['project', 'tag'],
+      drillTagMatchLast: ['all', 'any'],
       heatmapDimLast: ['total', 'project', 'tag', 'task', 'habit'],
       heatmapMetricLast: ['time', 'completed', 'overdue', 'late'],
       weekdayLast: ['0', '1', '2', '3', '4', '5', '6']
@@ -1664,7 +1684,12 @@
       "DRILL": {
         "SHOW": "Show:",
         "NO_DATA": "No data",
-        "NO_ENTRIES": "No entries for this selection."
+        "NO_ENTRIES": "No entries for this selection.",
+        "TAGS": "Tags",
+        "MATCH": "Match",
+        "MATCH_ALL": "All of these",
+        "MATCH_ANY": "Any of these",
+        "PICK_TAGS": "Pick one or more tags to see their stats."
       },
       "HEATMAP": {
         "DIM_TOTAL": "Overall",
@@ -1770,7 +1795,8 @@
         "TIME_BY_PROJECT": "Time by Project",
         "HEATMAP_NO_DATA": "No heatmap data available.",
         "HEATMAP_TITLE": "{{metric}} heatmap",
-        "STREAK_VALUE": "{{current}} — longest {{longest}}"
+        "STREAK_VALUE": "{{current}} — longest {{longest}}",
+        "TAGS_TITLE": "Tags: {{name}}"
       },
       "SETTINGS": {
         "TITLE": "Settings",
@@ -2193,6 +2219,18 @@
     let liveUpdateInterval = null;
     let currentDrillDimension = 'project';
     let currentDrillEntity = '';
+    // Tag mode picks any number of tags (#35). Project mode still picks one.
+    let currentDrillTags = [];
+    let currentDrillMatch = 'all';   // all | any
+    const syncDrillMatchButtons = () => {
+      ['all', 'any'].forEach(mode => {
+        const btn = document.getElementById(`drill-match-${mode}`);
+        if (!btn) return;
+        btn.classList.toggle('active', currentDrillMatch === mode);
+        btn.setAttribute('aria-pressed', String(currentDrillMatch === mode));
+      });
+    };
+
     let currentHeatmapDim = 'total';
     let currentHeatmapMetric = 'time';
     let latestHeatmap = null;
@@ -2373,6 +2411,9 @@
       document.getElementById('drill-dim-project').classList.toggle('active', currentDrillDimension === 'project');
       document.getElementById('drill-dim-tag').classList.toggle('active', currentDrillDimension === 'tag');
       currentDrillEntity = getSetting('drillEntityLast') || '';
+      currentDrillTags = (getSetting('drillTagsLast') || []).slice();
+      currentDrillMatch = getSetting('drillTagMatchLast') || 'all';
+      syncDrillMatchButtons();
 
       currentHeatmapDim = resolveDefault('heatmapDimMode', 'heatmapDimPinned', 'heatmapDimLast');
       currentHeatmapMetric = resolveDefault('heatmapMetricMode', 'heatmapMetricPinned', 'heatmapMetricLast');
@@ -2585,35 +2626,82 @@
     setPieDimension(resolveDefault('pieMetricMode', 'pieDimPinned', 'pieDimLast'));
 
     // --- DRILLDOWN TAB LOGIC ---
-    const populateDrillDropdown = () => {
-      if (!latestMetrics) return;
-      const select = document.getElementById('drill-entity-select');
-      const isTag = currentDrillDimension === 'tag';
-      // With "hide empty" on (the default) the list is derived from the metrics,
-      // so only entities with data in the current range are offered.
+    // The project or tag names the picker offers. With "hide empty" on (the
+    // default) the list is derived from the metrics, so only entities with
+    // data in the current range are offered.
+    const drillEntityNames = (isTag) => {
+      const m = latestMetrics;
       const hideEmpty = !!getSetting('hideEmptyEntities');
-      let names;
+      const withData = Array.from(new Set(isTag
+        ? [...Object.keys(m.tagData), ...Object.keys(m.tagCompletedData),
+           ...Object.keys(m.tagOverdueData), ...Object.keys(m.tagLateData)]
+        : [...Object.keys(m.projectData), ...Object.keys(m.projectCompletedData),
+           ...Object.keys(m.projectOverdueData), ...Object.keys(m.projectLateData)]
+      )).sort((a, b) => a.localeCompare(b));
       if (isTag) {
-        const withData = Array.from(new Set([
-          ...Object.keys(latestMetrics.tagData),
-          ...Object.keys(latestMetrics.tagCompletedData),
-          ...Object.keys(latestMetrics.tagOverdueData),
-          ...Object.keys(latestMetrics.tagLateData)
-        ])).sort((a, b) => a.localeCompare(b));
-        names = (!hideEmpty && cachedTags.length > 0)
+        return (!hideEmpty && cachedTags.length > 0)
           ? [...new Set([...cachedTags.map(tag => tag.title || tag.id), UNTAGGED])].sort((a, b) => a.localeCompare(b))
           : withData;
-      } else {
-        const withData = Array.from(new Set([
-          ...Object.keys(latestMetrics.projectData),
-          ...Object.keys(latestMetrics.projectCompletedData),
-          ...Object.keys(latestMetrics.projectOverdueData),
-          ...Object.keys(latestMetrics.projectLateData)
-        ])).sort((a, b) => a.localeCompare(b));
-        names = (!hideEmpty && cachedProjects.length > 0)
-          ? [...new Set([...cachedProjects.map(p => p.title), UNCATEGORIZED])].sort((a, b) => a.localeCompare(b))
-          : withData;
       }
+      return (!hideEmpty && cachedProjects.length > 0)
+        ? [...new Set([...cachedProjects.map(p => p.title), UNCATEGORIZED])].sort((a, b) => a.localeCompare(b))
+        : withData;
+    };
+
+    // Set once the user unpicks every tag, so a refresh doesn't quietly pick
+    // one again under them. Cleared by picking anything.
+    let drillTagsClearedByUser = false;
+
+    const renderDrillTagChips = (names) => {
+      const box = document.getElementById('drill-tag-chips');
+      box.innerHTML = '';
+      if (names.length === 0) {
+        const none = document.createElement('span');
+        none.className = 'text-muted';
+        none.textContent = t('DRILL.NO_DATA');
+        box.appendChild(none);
+        return;
+      }
+      names.forEach(name => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tag-chip';
+        chip.textContent = entityLabel(name);
+        chip.title = entityLabel(name);
+        chip.dataset.tag = name;
+        chip.setAttribute('aria-pressed', String(currentDrillTags.includes(name)));
+        chip.addEventListener('click', () => toggleDrillTag(name));
+        box.appendChild(chip);
+      });
+    };
+
+    // Updates the chips in place, so a chip toggled from the keyboard keeps focus.
+    const syncDrillTagChips = () => {
+      document.querySelectorAll('#drill-tag-chips .tag-chip').forEach(chip => {
+        chip.setAttribute('aria-pressed', String(currentDrillTags.includes(chip.dataset.tag)));
+      });
+    };
+
+    const populateDrillDropdown = () => {
+      if (!latestMetrics) return;
+      const isTag = currentDrillDimension === 'tag';
+      document.getElementById('drill-entity-box').classList.toggle('hidden', isTag);
+      document.getElementById('drill-tag-picker').classList.toggle('hidden', !isTag);
+      const names = drillEntityNames(isTag);
+
+      if (isTag) {
+        // Keep the picks that still exist. With none left, start from the tag
+        // remembered by versions that could pick only one, else the first.
+        currentDrillTags = currentDrillTags.filter(n => names.includes(n));
+        if (currentDrillTags.length === 0 && names.length > 0 && !drillTagsClearedByUser) {
+          currentDrillTags = [names.includes(currentDrillEntity) ? currentDrillEntity : names[0]];
+          rememberSetting('drillTagsLast', currentDrillTags.slice());
+        }
+        renderDrillTagChips(names);
+        return;
+      }
+
+      const select = document.getElementById('drill-entity-select');
       select.innerHTML = '';
       if (names.length === 0) {
         const opt = document.createElement('option');
@@ -2646,13 +2734,89 @@
       renderDrillDown();
     };
 
+    // Picks exactly one project, or in Tag mode exactly one tag.
     const setDrillEntity = (name) => {
-      currentDrillEntity = name;
-      rememberSetting('drillEntityLast', name);
+      if (currentDrillDimension === 'tag') {
+        currentDrillTags = [name];
+        drillTagsClearedByUser = false;
+        rememberSetting('drillTagsLast', currentDrillTags.slice());
+        populateDrillDropdown();
+      } else {
+        currentDrillEntity = name;
+        rememberSetting('drillEntityLast', name);
+      }
       renderDrillDown();
     };
 
-    const renderDrillTable = (entries) => {
+    const toggleDrillTag = (name) => {
+      currentDrillTags = currentDrillTags.includes(name)
+        ? currentDrillTags.filter(n => n !== name)
+        : [...currentDrillTags, name];
+      drillTagsClearedByUser = currentDrillTags.length === 0;
+      rememberSetting('drillTagsLast', currentDrillTags.slice());
+      syncDrillTagChips();
+      renderDrillDown();
+    };
+
+    const setDrillMatch = (mode) => {
+      currentDrillMatch = mode === 'any' ? 'any' : 'all';
+      rememberSetting('drillTagMatchLast', currentDrillMatch);
+      syncDrillMatchButtons();
+      renderDrillDown();
+    };
+
+    // "Client A and Deep work" / "Client A or Deep work", in the UI language.
+    const formatTagList = (names, mode) => {
+      const labels = names.map(entityLabel);
+      try {
+        return new Intl.ListFormat(uiLocale(), { type: mode === 'any' ? 'disjunction' : 'conjunction' }).format(labels);
+      } catch (e) {
+        return labels.join(', ');
+      }
+    };
+
+    const drillTagsMatch = (tagNames, picked, mode) =>
+      picked.length > 0 && !!tagNames &&
+      (mode === 'any' ? picked.some(n => tagNames.includes(n)) : picked.every(n => tagNames.includes(n)));
+
+    // What By Project / Tag shows for the current pick. One project reads the
+    // per-project totals. Tags are summed per task, not per tag, so a task
+    // carrying two of the picked tags counts once.
+    const drillSelection = (m) => {
+      if (currentDrillDimension !== 'tag') {
+        const entity = currentDrillEntity || '';
+        return {
+          isTag: false,
+          picked: entity ? [entity] : [],
+          name: entity ? entityLabel(entity) : '',
+          timeMs: m.projectData[entity] || 0,
+          completed: m.projectCompletedData[entity] || 0,
+          overdue: m.projectOverdueData[entity] || 0,
+          late: m.projectLateData[entity] || 0,
+          daily: m.projectDailyData[entity] || {},
+          entries: entity ? m.tableEntries.filter(e => e.projectName === entity) : []
+        };
+      }
+      const picked = currentDrillTags.slice();
+      const mode = currentDrillMatch;
+      const sel = {
+        isTag: true, picked, mode,
+        name: picked.length ? formatTagList(picked, mode) : '',
+        timeMs: 0, completed: 0, overdue: 0, late: 0, daily: {}, entries: []
+      };
+      (m.taskStats || []).forEach(ts => {
+        if (!drillTagsMatch(ts.tagNames, picked, mode)) return;
+        sel.timeMs += ts.time;
+        sel.completed += ts.completed;
+        sel.overdue += ts.overdue;
+        sel.late += ts.late;
+        Object.keys(ts.daily).forEach(d => { sel.daily[d] = (sel.daily[d] || 0) + ts.daily[d]; });
+      });
+      sel.entries = m.tableEntries.filter(e => drillTagsMatch(e.tagNames, picked, mode));
+      return sel;
+    };
+
+    const renderDrillTable = (entries, emptyText = null) => {
       const tbody = document.getElementById('drill-table-body');
       tbody.innerHTML = '';
       if (entries.length === 0) {
@@ -2660,7 +2824,7 @@
         const td = document.createElement('td');
         td.colSpan = 4;
         td.style.cssText = 'text-align:center;color:var(--text-color-muted,#9e9e9e);padding:3rem;';
-        td.textContent = t('DRILL.NO_ENTRIES');
+        td.textContent = emptyText || t('DRILL.NO_ENTRIES');
         tr.appendChild(td);
         tbody.appendChild(tr);
         return;
@@ -2706,36 +2870,27 @@
     };
 
     const renderDrillDown = () => {
-      if (!latestMetrics || !currentDrillEntity) return;
-      const isTag = currentDrillDimension === 'tag';
-      const entity = currentDrillEntity;
+      if (!latestMetrics) return;
+      const sel = drillSelection(latestMetrics);
+      if (!sel.isTag && !currentDrillEntity) return;
 
-      const timeMs = (isTag ? latestMetrics.tagData : latestMetrics.projectData)[entity] || 0;
-      const completed = (isTag ? latestMetrics.tagCompletedData : latestMetrics.projectCompletedData)[entity] || 0;
-      const overdue = (isTag ? latestMetrics.tagOverdueData : latestMetrics.projectOverdueData)[entity] || 0;
-      const late = (isTag ? latestMetrics.tagLateData : latestMetrics.projectLateData)[entity] || 0;
+      document.getElementById('drill-stat-time').textContent = formatTime(sel.timeMs);
+      document.getElementById('drill-stat-tasks').textContent = String(sel.completed);
+      document.getElementById('drill-stat-overdue').textContent = String(sel.overdue);
+      document.getElementById('drill-stat-late').textContent = String(sel.late);
 
-      document.getElementById('drill-stat-time').textContent = formatTime(timeMs);
-      document.getElementById('drill-stat-tasks').textContent = String(completed);
-      document.getElementById('drill-stat-overdue').textContent = String(overdue);
-      document.getElementById('drill-stat-late').textContent = String(late);
-
-      const dailySource = isTag ? latestMetrics.tagDailyData : latestMetrics.projectDailyData;
-      const entityDailyMap = dailySource[entity] || {};
       const dateRange = latestMetrics.weeklyData.labels;
       const dailyChartData = {
         labels: dateRange,
-        data: dateRange.map(d => entityDailyMap[d] || 0)
+        data: dateRange.map(d => sel.daily[d] || 0)
       };
 
-      document.getElementById('drill-chart-title').textContent = t('CHARTS.DAILY_TIME_FOR', { name: entityLabel(entity) });
+      document.getElementById('drill-chart-title').textContent = sel.name
+        ? t('CHARTS.DAILY_TIME_FOR', { name: sel.name })
+        : t('CHARTS.DAILY_TIME');
       renderGenericBarChart(dailyChartData, 'drill-bar-chart-container', 'var(--c-primary, #03a9f4)', formatTime, (v) => `${Math.round(v / 3600000)}h`, 3600000);
 
-      const filteredEntries = latestMetrics.tableEntries.filter(e => {
-        if (isTag) return e.tagNames && e.tagNames.includes(entity);
-        return e.projectName === entity;
-      });
-      renderDrillTable(filteredEntries);
+      renderDrillTable(sel.entries, sel.isTag && sel.picked.length === 0 ? t('DRILL.PICK_TAGS') : null);
     };
 
     const renderGenericBarChart = (chartData, containerId, color, formatFn, yTickFn, unitSize = 1, goal = null) => {
@@ -3166,6 +3321,10 @@
         tagDailyData: {},
         tableEntries: [],
         overdueEntries: [],
+        // Per task, the same figures the tag maps hold per tag. By Project / Tag
+        // sums these for a pick of several tags, where adding the tag maps up
+        // would count a task once for every picked tag it carries (#35).
+        taskStats: [],
         // The period as picked, before hideNonWorkingDays trims the days above.
         rangeFrom: dateFromStr,
         rangeTo: dateToStr
@@ -3176,6 +3335,7 @@
       const rangeEndTime = new Date(dateToStr + "T23:59:59").getTime();
 
       const countedOverdue = new Set();
+      const statsById = new Map();
       visibleTasks.forEach(task => {
         const keys = Object.keys(task.timeSpentOnDay || {});
         const overlap = keys.filter(k => dateRange.includes(k));
@@ -3199,6 +3359,8 @@
         let hasTimeInRange = false;
         const pName = projectNameOf(task);
         const tNames = tagNamesOf(task);
+        const ts = { tagNames: tNames, time: 0, completed: 0, overdue: 0, late: 0, daily: {} };
+        statsById.set(task.id, ts);
 
         // count unplanned only if dueDay is missing
         if (!dueStart && !task.isDone) {
@@ -3224,10 +3386,12 @@
             metrics.lateCompleted++;
             metrics.projectLateData[pName] = (metrics.projectLateData[pName] || 0) + 1;
             tNames.forEach(n => { metrics.tagLateData[n] = (metrics.tagLateData[n] || 0) + 1; });
+            ts.late++;
           }
           countedOverdue.add(task.id);
           metrics.projectOverdueData[pName] = (metrics.projectOverdueData[pName] || 0) + 1;
           tNames.forEach(n => { metrics.tagOverdueData[n] = (metrics.tagOverdueData[n] || 0) + 1; });
+          ts.overdue++;
         }
 
         dateRange.forEach((dateStr, index) => {
@@ -3251,6 +3415,7 @@
               if (!metrics.tagDailyData[n]) metrics.tagDailyData[n] = {};
               metrics.tagDailyData[n][dateStr] = (metrics.tagDailyData[n][dateStr] || 0) + spentOnDate;
             });
+            ts.daily[dateStr] = (ts.daily[dateStr] || 0) + spentOnDate;
 
             metrics.tableEntries.push({
               date: dateStr,
@@ -3283,6 +3448,7 @@
             metrics.completedPerDay.data[index]++;
             metrics.projectCompletedData[pName] = (metrics.projectCompletedData[pName] || 0) + 1;
             tNames.forEach(n => { metrics.tagCompletedData[n] = (metrics.tagCompletedData[n] || 0) + 1; });
+            ts.completed++;
             if (isLate) {
               metrics.latePerDay.data[index]++;
             }
@@ -3348,6 +3514,7 @@
           if (!metrics.projectData[pName]) metrics.projectData[pName] = 0;
           metrics.projectData[pName] += taskTimeInRange;
           tNames.forEach(n => { metrics.tagData[n] = (metrics.tagData[n] || 0) + taskTimeInRange; });
+          ts.time += taskTimeInRange;
         }
 
         // count tasks that had activity OR were completed OR are due (in range)
@@ -3371,10 +3538,14 @@
             const pName = projectNameOf(task);
             metrics.projectOverdueData[pName] = (metrics.projectOverdueData[pName] || 0) + 1;
             tagNamesOf(task).forEach(n => { metrics.tagOverdueData[n] = (metrics.tagOverdueData[n] || 0) + 1; });
+            const ts = statsById.get(task.id);
+            if (ts) ts.overdue++;
             countedOverdue.add(task.id);
           }
         }
       });
+      metrics.taskStats = Array.from(statsById.values())
+        .filter(ts => ts.time || ts.completed || ts.overdue || ts.late || Object.keys(ts.daily).length);
       // recompute unplannedCount after potential dueDay additions
       metrics.unplannedCount = visibleTasks.reduce((cnt, t) => {
         const { dueStart } = getDueBounds(t);
@@ -4620,9 +4791,7 @@
         if (tabKey === 'details') {
           entries = sortEntries(entries, currentSort.key, currentSort.dir);
         } else {
-          const isTag = currentDrillDimension === 'tag';
-          entries = entries.filter(e =>
-            isTag ? (e.tagNames && e.tagNames.includes(currentDrillEntity)) : e.projectName === currentDrillEntity);
+          entries = drillSelection(m).entries;
         }
         rows.push(row(['TABLE.DATE', 'TABLE.PROJECT', 'TABLE.TASK', 'TABLE.TIME', 'TABLE.STATUS'].map(k => tEn(k))));
         entries.forEach(e => rows.push(row([
@@ -4679,20 +4848,15 @@
           m.overdueEntries.forEach(e => lines.push(`- ${formatDateShort(e.date)} — ${entityLabel(e.projectName)}: ${e.taskTitle}`));
         }
       } else if (tabKey === 'drilldown') {
-        const isTag = currentDrillDimension === 'tag';
-        const entity = currentDrillEntity || '';
-        const entityName = entity ? entityLabel(entity) : t('SUMMARY.NONE');
-        const timeMs = (isTag ? m.tagData : m.projectData)[entity] || 0;
-        const completed = (isTag ? m.tagCompletedData : m.projectCompletedData)[entity] || 0;
-        const overdue = (isTag ? m.tagOverdueData : m.projectOverdueData)[entity] || 0;
-        const late = (isTag ? m.tagLateData : m.projectLateData)[entity] || 0;
-        lines.push(`${b}${t(isTag ? 'SUMMARY.TAG_TITLE' : 'SUMMARY.PROJECT_TITLE', { name: entityName })}${b}${suffix}`);
-        lines.push(bullet('STATS.TIME_SPENT', formatTime(timeMs)));
-        lines.push(bullet('STATS.TASKS_COMPLETED', completed));
-        lines.push(bullet('STATS.OVERDUE', overdue));
-        lines.push(bullet('STATS.COMPLETED_LATE', late));
-        const entries = m.tableEntries.filter(e =>
-          isTag ? (e.tagNames && e.tagNames.includes(entity)) : e.projectName === entity);
+        const sel = drillSelection(m);
+        const entityName = sel.name || t('SUMMARY.NONE');
+        const titleKey = !sel.isTag ? 'SUMMARY.PROJECT_TITLE' : sel.picked.length > 1 ? 'SUMMARY.TAGS_TITLE' : 'SUMMARY.TAG_TITLE';
+        lines.push(`${b}${t(titleKey, { name: entityName })}${b}${suffix}`);
+        lines.push(bullet('STATS.TIME_SPENT', formatTime(sel.timeMs)));
+        lines.push(bullet('STATS.TASKS_COMPLETED', sel.completed));
+        lines.push(bullet('STATS.OVERDUE', sel.overdue));
+        lines.push(bullet('STATS.COMPLETED_LATE', sel.late));
+        const entries = sel.entries;
         if (entries.length) {
           lines.push('');
           lines.push(t('SUMMARY.TASKS'));
@@ -5457,6 +5621,10 @@
     // in the app every pick threw, and the next refresh put the old one back.
     document.getElementById('drill-entity-select')
       .addEventListener('change', (e) => setDrillEntity(e.target.value));
+    ['all', 'any'].forEach(mode => {
+      const btn = document.getElementById(`drill-match-${mode}`);
+      if (btn) btn.addEventListener('click', () => setDrillMatch(mode));
+    });
 
     /* BUILD:TEST-EXPORTS-START — stripped by scripts/minify.sh; tests run against source */
     // expose key utilities for testing (JSDOM environment won't execute script tags normally)
@@ -5499,6 +5667,9 @@
     window.renderDrillTable = renderDrillTable;
     window.setDrillDimension = setDrillDimension;
     window.setDrillEntity = setDrillEntity;
+    window.toggleDrillTag = toggleDrillTag;
+    window.setDrillMatch = setDrillMatch;
+    window.drillSelection = drillSelection;
     window.populateDrillDropdown = populateDrillDropdown;
     window.buildTextSummary = buildTextSummary;
     window.getActiveViewNode = getActiveViewNode;

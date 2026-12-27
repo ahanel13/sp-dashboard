@@ -60,6 +60,15 @@ If either pass re-implemented a filtering rule, the heatmap would quietly disagr
 card six inches above it. A test asserts `buildHeatmapSeries({dim:'total', metric:'time'})` equals
 `processData(...).totalTimeSpent` over the same range. Do not remove it.
 
+### By Project / Tag with several tags
+
+Tag mode picks any number of tags (`currentDrillTags`, matched **All** or **Any**, #35). The
+combination is summed from `metrics.taskStats`, one entry per task holding the same figures the
+tag maps hold per tag, never by adding up `tagData` / `tagCompletedData` …: a task with two picked
+tags would count twice. `drillSelection()` is the one read path for the stat cards, chart, table,
+CSV and text summary. A test asserts that a single tag reads exactly what the per-tag maps say,
+so the two can't drift.
+
 ### Settings
 
 All user configuration lives in **one** `localStorage` key, `sp-dashboard-settings`, holding a

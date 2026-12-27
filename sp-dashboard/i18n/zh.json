@@ -95,7 +95,12 @@
   "DRILL": {
     "SHOW": "显示：",
     "NO_DATA": "暂无数据",
-    "NO_ENTRIES": "此选择暂无记录。"
+    "NO_ENTRIES": "此选择暂无记录。",
+    "TAGS": "标签",
+    "MATCH": "匹配",
+    "MATCH_ALL": "全部包含",
+    "MATCH_ANY": "包含任一",
+    "PICK_TAGS": "选择一个或多个标签以查看统计。"
   },
   "HEATMAP": {
     "DIM_TOTAL": "总体",
@@ -198,7 +203,8 @@
     "TIME_BY_PROJECT": "各项目用时",
     "HEATMAP_NO_DATA": "暂无热力图数据。",
     "HEATMAP_TITLE": "{{metric}}热力图",
-    "STREAK_VALUE": "{{current}}，最长 {{longest}}"
+    "STREAK_VALUE": "{{current}}，最长 {{longest}}",
+    "TAGS_TITLE": "标签：{{name}}"
   },
   "SETTINGS": {
     "TITLE": "设置",
