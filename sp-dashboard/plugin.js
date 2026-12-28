@@ -30,7 +30,7 @@ function isOwnPluginWindow(win) {
 // The dashboard iframe is sandboxed and typically cannot start a file download itself.
 // It posts the generated image here; we save it from the (unsandboxed) host context,
 // which uses the app's normal download flow (defaults to the user's Downloads folder).
-window.addEventListener('message', (event) => {
+function onDownloadMessage(event) {
   const data = event.data;
   if (!data || data.type !== 'SP_DASHBOARD_DOWNLOAD' || !data.blob) return;
   if (!isOwnPluginWindow(event.source)) return;
@@ -46,7 +46,8 @@ window.addEventListener('message', (event) => {
   } catch (e) {
     console.error("[sp-dashboard plugin] download failed", e);
   }
-});
+}
+window.addEventListener('message', onDownloadMessage);
 
 // Tell the dashboard the host's state changed, at most every so often.
 //
@@ -108,3 +109,17 @@ function scheduleNotify() {
 // The hook receives `{ action }`; the action itself isn't needed, only that
 // something changed.
 PluginAPI.registerHook(PluginAPI.Hooks.ACTION, scheduleNotify);
+
+// This file runs in the app's own window, which outlives the plugin: the app
+// does not take the listener down when the plugin is updated, or disabled and
+// enabled again. Left behind, the old copy and the new one would both answer,
+// and one "Download PNG" would save the file twice until the app restarts.
+// onUnload is feature-detected so an older host still loads the plugin.
+if (typeof PluginAPI.onUnload === 'function') {
+  PluginAPI.onUnload(() => {
+    window.removeEventListener('message', onDownloadMessage);
+    if (notifyTimer) clearTimeout(notifyTimer);
+    notifyTimer = null;
+    firstPendingAt = 0;
+  });
+}

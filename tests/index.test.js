@@ -3126,6 +3126,48 @@ describe('Date Range Reporter UI', () => {
       expect(posted.length).toBe(2);
     });
 
+    // The host window outlives the plugin, so a reload must not leave the old
+    // download listener answering alongside the new one (catalog review, 1.10.1).
+    it('removes its download listener on unload, so a reload saves a PNG once', async () => {
+      const unloads = [];
+      const clicks = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      URL.createObjectURL = vi.fn(() => 'blob:x');
+      URL.revokeObjectURL = vi.fn();
+      const load = () => {
+        api = {
+          Hooks: { ACTION: 'action' },
+          registerHook: vi.fn(),
+          onUnload: vi.fn((fn) => unloads.push(fn)),
+          getAllTags: vi.fn(async () => [])
+        };
+        new Function('PluginAPI', pluginSrc)(api);
+      };
+      openDashboard();
+      const download = () => window.dispatchEvent(new MessageEvent('message', {
+        data: { type: 'SP_DASHBOARD_DOWNLOAD', blob: new Blob(['png']), filename: 'd.png' },
+        source: frame.contentWindow
+      }));
+      // Copies loaded by earlier tests here never unload: exactly the leak, so
+      // count what this test's copies add on top of them.
+      const clicksFor = () => { const before = clicks.mock.calls.length; download(); return clicks.mock.calls.length - before; };
+      try {
+        const leftOver = clicksFor();
+        load();
+        unloads.forEach(fn => fn());   // disabled …
+        unloads.length = 0;
+        load();                          // … and enabled again
+        expect(clicksFor() - leftOver).toBe(1);
+        unloads.forEach(fn => fn());
+        expect(clicksFor() - leftOver).toBe(0);
+      } finally {
+        clicks.mockRestore();
+      }
+    });
+
+    it('still loads on a host without onUnload', () => {
+      expect(() => loadPlugin()).not.toThrow();
+    });
+
     it('does nothing while the dashboard is closed', async () => {
       loadPlugin();
       for (let i = 0; i < 5; i++) act();
@@ -3177,7 +3219,7 @@ describe('Date Range Reporter UI', () => {
       const used = new Set([...code.matchAll(/PluginAPI\.(\w+)\b/g)].map(m => m[1]));
       // Not data or UI access: wiring, i18n, and the fallback name for getAllTags.
       // `request` is covered by the `http` permission.
-      const plumbing = new Set(['Hooks', 'registerHook', 'translate', 'getCurrentLanguage', 'getTags', 'request']);
+      const plumbing = new Set(['Hooks', 'registerHook', 'onUnload', 'translate', 'getCurrentLanguage', 'getTags', 'request']);
       const expected = [...used].filter(m => !plumbing.has(m)).sort();
       expect(manifest.permissions.filter(p => p !== 'http').sort()).toEqual(expected);
     });
