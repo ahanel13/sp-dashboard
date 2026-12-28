@@ -184,12 +184,19 @@
   "WHATS_NEW": {
     "TITLE": "Novedades de la versión {{version}}",
     "NOTES": {
-      "FRENCH": "El panel ya está disponible en francés.",
-      "SETTINGS_TOGGLES": "Los ajustes de Sí/No vuelven a poder cambiarse. De la 1.7.0 a la 1.10.0, los clics en Ajustes no se guardaban e incluso podían desactivar un ajuste, así que conviene revisar los tuyos.",
-      "DRILL_PICK": "Por proyecto / etiqueta ahora mantiene el proyecto o la etiqueta que elijas, en lugar de volver al primero.",
-      "SUBTASK_TIME": "Las subtareas completadas ya no aparecen en la Lista detallada con un tiempo dedicado de 0.",
-      "TIMER": "El panel trabaja mucho menos mientras hay un temporizador en marcha."
+      "HABITS": "Nueva pestaña Hábitos: tus tareas repetidas día a día, con los días no hechos, las rachas y la frecuencia con que las mantienes. Viene desactivada; actívala en Ajustes › Apariencia.",
+      "MULTI_TAG": "Por proyecto / etiqueta puede mostrar varias etiquetas a la vez. Elige las que quieras y decide si una tarea debe tenerlas todas o solo una.",
+      "VERSION": "Ajustes ahora muestra qué versión usas, con un enlace a sus notas de versión.",
+      "OVERDUE_SUBTASKS": "Las subtareas vencidas con tiempo registrado vuelven a aparecer en Vencidas y con retraso. La 1.10.1 las había quitado de la lista detallada.",
+      "DOWNLOAD_ONCE": "Descargar PNG ya no guarda la imagen dos veces después de actualizar el plugin o de desactivarlo y volver a activarlo."
     },
+    "NOTICES": {
+      "SETTINGS_TOGGLES": "Los ajustes de Sí/No vuelven a poder cambiarse. De la 1.7.0 a la 1.10.0, los clics en Ajustes no se guardaban e incluso podían desactivar un ajuste, así que conviene revisar los tuyos."
+    },
+    "EARLIER": "También desde la {{version}}",
+    "EARLIER_UNKNOWN": "También de versiones anteriores",
+    "ALL_RELEASES": "Todas las versiones desde la {{version}} en GitHub",
+    "ALL_RELEASES_UNKNOWN": "Todas las versiones en GitHub",
     "FULL_NOTES": "Notas completas de la versión en GitHub",
     "CHECK_START": "Buscar versiones nuevas en GitHub",
     "CHECK_KEEP": "Seguir buscando versiones nuevas en GitHub",

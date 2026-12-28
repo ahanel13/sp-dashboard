@@ -3063,7 +3063,7 @@ describe('Date Range Reporter UI', () => {
 
       it('fires once after an update, and not on the next open', () => {
         window.noteRunningVersion('1.8.0');
-        expect(window.noteRunningVersion('1.9.0')).toEqual({ kind: 'updated', version: '1.9.0' });
+        expect(window.noteRunningVersion('1.9.0')).toEqual({ kind: 'updated', version: '1.9.0', from: '1.8.0' });
         expect(window.noteRunningVersion('1.9.0')).toBeNull();
       });
 
@@ -3076,7 +3076,7 @@ describe('Date Range Reporter UI', () => {
       it('treats existing settings without a recorded version as an update from before the notice existed', () => {
         localStorage.setItem(window.SETTINGS_KEY, JSON.stringify({ tabLast: 'details' }));
         reboot();
-        expect(window.noteRunningVersion('1.9.0')).toEqual({ kind: 'updated', version: '1.9.0' });
+        expect(window.noteRunningVersion('1.9.0')).toEqual({ kind: 'updated', version: '1.9.0', from: '' });
       });
 
     });
@@ -3102,6 +3102,67 @@ describe('Date Range Reporter UI', () => {
         const link = document.getElementById('whats-new-link');
         expect(link.href).toBe(`https://github.com/ahanel13/sp-dashboard/releases/tag/v${version()}`);
         expect(link.rel).toContain('noopener');
+      });
+
+      // An install that skips releases still hears about anything it has to act
+      // on (UPGRADE_NOTICES), however many releases it skips.
+      describe('after skipping releases', () => {
+        const earlier = () => Array.from(document.querySelectorAll('#whats-new-earlier-notes li')).map(li => li.textContent);
+        const shown = (id) => !document.getElementById(id).classList.contains('hidden');
+        const settingsNotice = /clicks in Settings didn’t stick/;
+        afterEach(() => { if (isOpen()) document.getElementById('whats-new-done').click(); });
+
+        it('carries the settings warning to an upgrade from 1.7.0 to 1.10.0', () => {
+          ['1.7.0', '1.9.2', '1.10.0'].forEach(from => {
+            window.openWhatsNew(version(), from);
+            expect(earlier(), from).toHaveLength(1);
+            expect(earlier()[0]).toMatch(settingsNotice);
+            expect(document.getElementById('whats-new-earlier-title').textContent).toBe(`Also since ${from}`);
+            expect(shown('whats-new-earlier-title')).toBe(true);
+            document.getElementById('whats-new-done').click();
+          });
+        });
+
+        it('links every release since the old version when more than one was skipped', () => {
+          window.openWhatsNew(version(), '1.7.0');
+          const all = document.getElementById('whats-new-all-link');
+          expect(shown('whats-new-all-link')).toBe(true);
+          expect(all.textContent).toBe('Every release since 1.7.0 on GitHub');
+          expect(all.href).toBe('https://github.com/ahanel13/sp-dashboard/releases');
+          expect(all.rel).toContain('noopener');
+        });
+
+        it('adds nothing for a user who already saw the notice, or was never affected', () => {
+          ['1.10.1', '1.6.0'].forEach(from => {
+            window.openWhatsNew(version(), from);
+            expect(earlier(), from).toEqual([]);
+            expect(shown('whats-new-earlier-title'), from).toBe(false);
+            document.getElementById('whats-new-done').click();
+          });
+        });
+
+        it('shows the notice, and every release, when the old version is unknown', () => {
+          window.openWhatsNew(version(), '');
+          expect(earlier()[0]).toMatch(settingsNotice);
+          expect(document.getElementById('whats-new-earlier-title').textContent).toBe('Also from earlier releases');
+          expect(document.getElementById('whats-new-all-link').textContent).toBe('Every release on GitHub');
+        });
+
+        it('keeps the extras out when opened without an upgrade', () => {
+          window.openWhatsNew(version());
+          expect(shown('whats-new-earlier-title')).toBe(false);
+          expect(shown('whats-new-all-link')).toBe(false);
+        });
+
+        it('names a real release and a translated key for every notice', () => {
+          const langs = ['en', 'es', 'fr', 'zh'].map(l =>
+            JSON.parse(readFileSync(resolve(__dirname, `../sp-dashboard/i18n/${l}.json`), 'utf8')));
+          window.UPGRADE_NOTICES.forEach(n => {
+            expect(n.since).toMatch(/^\d+\.\d+\.\d+$/);
+            const path = n.key.split('.');
+            langs.forEach(d => expect(typeof path.reduce((o, k) => o && o[k], d), n.key).toBe('string'));
+          });
+        });
       });
 
       it('shows the notes to a prerelease of the same version, and nothing to any other version', () => {

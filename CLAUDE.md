@@ -202,6 +202,14 @@ files). They are never fetched, because the popup appears before the user has ag
 network access. Only the current release's notes ship, and `openWhatsNew` refuses any other
 version rather than describe the wrong release.
 
+**Skipped releases.** An install can jump several releases (1.7.0 → 1.15.0), and would then never
+see the notes in between. Ordinary notes are fine to lose, and the popup links to every release
+since the old version (`skippedReleases`, more than one minor line back). Notes the user has to
+*act on* are not: they go in `UPGRADE_NOTICES` (`since`, optional `affectsFrom`, key under
+`WHATS_NEW.NOTICES.*`), which is never cleared. `openWhatsNew(version, from)` lists the notices
+introduced after `from` under "Also since <from>"; an unknown `from` (an install older than
+`lastSeenVersion`) gets all of them. A test checks every notice is translated.
+
 `PLUGIN_VERSION` is the literal `'{{VERSION}}'` in source. `scripts/minify.sh` stamps it from
 `package.json` and refuses to build without exactly one placeholder. Because the placeholder isn't
 a version, nothing fires under file:// or in tests, so tests pass versions in explicitly (one runs a
@@ -219,6 +227,9 @@ import and reset skip them.
    `WHATS_NEW_NOTES` to list them. Drop the previous release's keys; the unused-key test enforces
    it. Write for users, not reviewers: what they can now do, what changed, what was fixed. A few
    short bullets, no PR titles, no `chore:` items, and nothing users can't see.
+   If a note asks users to do something (check a setting, re-pick a value), also add it to
+   `UPGRADE_NOTICES` under `WHATS_NEW.NOTICES.*`, so anyone who skips this release still sees it.
+   Never remove a notice when its release is replaced.
 3. Translate the notes into every language file (see Translations), then `npm run i18n:sync`.
 
 The popup links to `releases/tag/v<version>` for the full notes, so the GitHub release needs the
