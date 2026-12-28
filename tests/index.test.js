@@ -1441,14 +1441,41 @@ describe('Date Range Reporter UI', () => {
           expect(document.getElementById('stat-time').innerText).toBe('2h 0m'); // no double count
         });
 
-        it('keeps a late subtask with time out of the zero-time overdue section', () => {
+        // With subtask rows on the subtask has its own row, badge included. With
+        // them off its time is on the parent's row, so the Overdue & Late section
+        // is the only place the list can show it (reported in the catalog review).
+        const overdueTitles = () => window.latestMetrics.overdueEntries.map(e => e.taskTitle);
+
+        it('lists a late subtask with time under Overdue & Late only while subtask rows are off', () => {
           const late = family({ dueDay: yesterday() });
-          [false, true].forEach(on => {
-            window.setSetting('showSubtaskRows', on);
-            window.processData(late, projects, []);
-            expect(window.latestMetrics.overdueEntries).toEqual([]);
-            expect(window.latestMetrics.lateCompleted).toBe(1); // the stat still counts it
-          });
+          window.processData(late, projects, []);
+          expect(overdueTitles()).toEqual(['Child (Late)']);
+          expect(window.latestMetrics.lateCompleted).toBe(1);
+
+          window.setSetting('showSubtaskRows', true);
+          window.processData(late, projects, []);
+          expect(overdueTitles()).toEqual([]);
+          expect(childRows().map(e => e.late)).toEqual([true]); // its own row carries the badge
+        });
+
+        it('lists an open overdue subtask with time under Overdue & Late while subtask rows are off', () => {
+          const open = family({ isDone: false, doneOn: null, dueDay: yesterday() });
+          window.processData(open, projects, []);
+          expect(overdueTitles()).toEqual(['Child (Overdue)']);
+          expect(document.getElementById('stat-overdue').innerText).toBe('1');
+          expect(childRows()).toEqual([]); // still no zero-time row in the main table
+
+          window.setSetting('showSubtaskRows', true);
+          window.processData(open, projects, []);
+          expect(overdueTitles()).toEqual([]);
+          expect(childRows().map(e => e.overdue)).toEqual([true]);
+        });
+
+        it('keeps an overdue top-level task with time out of Overdue & Late', () => {
+          const parentOverdue = family();
+          parentOverdue[0].dueDay = yesterday();
+          window.processData(parentOverdue, projects, []);
+          expect(overdueTitles()).toEqual([]);
         });
 
         it('still lists a completed subtask that has no time at all', () => {

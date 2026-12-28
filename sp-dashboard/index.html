@@ -3316,8 +3316,13 @@
           }
         }
         
-        // add a row for overdue or late tasks that had no time entries — goes to separate section
-        if (!hasTimeInRange && (isOverdue || isLate)) {
+        // add a row for overdue or late tasks with no row of their own in the
+        // table above — goes to a separate section. A subtask's time sits on its
+        // parent's row unless subtask rows are on, so with them off an overdue
+        // subtask is listed here even though it has time, or nothing in the list
+        // would explain the Overdue card counting it.
+        const hasOwnTimeRow = taskTimeInRange > 0 || (hasTimeInRange && !!task.parentId && showSubtaskRows);
+        if (!hasOwnTimeRow && (isOverdue || isLate)) {
           const badge = t(isLate ? 'STATUS.LATE' : 'STATUS.OVERDUE');
           const dateStr = dueStart ? toLocalDate(new Date(dueStart)) : '';
           metrics.overdueEntries.push({
