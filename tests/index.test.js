@@ -1870,6 +1870,163 @@ describe('Date Range Reporter UI', () => {
     });
   });
 
+  describe('Habits tab (#34)', () => {
+    const TODAY = '2026-03-04'; // a Wednesday
+    const occ = (key, title, day, done, extra) => Object.assign({
+      id: `${key}-${day}`, parentId: null, title, repeatCfgId: key, dueDay: day,
+      isDone: done, doneOn: done ? new Date(`${day}T08:00:00`).getTime() : null,
+      projectId: null, tagIds: [], timeSpentOnDay: {}
+    }, extra || {});
+    const daysBetween = (from, to) => {
+      const out = []; const d = new Date(`${from}T00:00:00`);
+      while (toLocalDate(d) <= to) { out.push(toLocalDate(d)); d.setDate(d.getDate() + 1); }
+      return out;
+    };
+    // Gym on Mon/Wed/Fri. Feb 20 left open (a miss the host kept), Feb 25 never
+    // created (a miss only the schedule reveals), and today's still to do.
+    const gym = () => daysBetween('2026-01-05', TODAY)
+      .filter(d => [1, 3, 5].includes(new Date(`${d}T00:00:00`).getDay()) && d !== '2026-02-25')
+      .map(d => occ('gym', 'Gym', d, d !== '2026-02-20' && d !== TODAY));
+    const old = () => daysBetween('2026-01-05', '2026-01-20').map(d => occ('old', 'Old habit', d, true));
+    const build = (tasks, weeks) => window.buildHabits(window.buildTaskContext(tasks, [], []), { today: TODAY, weeks });
+
+    beforeEach(() => {
+      window.setSetting('weekStartsOn', 1);
+      window.setSetting('habitSource', 'repeat');
+    });
+    afterEach(() => {
+      ['weekStartsOn', 'habitSource', 'habitsTab', 'excludedProjects', 'summaryFormat']
+        .forEach(k => window.setSetting(k, window.DEFAULT_SETTINGS[k]));
+    });
+
+    it('works out the schedule and tells done, missed, due today and unscheduled apart', () => {
+      const h = build(gym(), 4).habits[0];
+      expect(h.name).toBe('Gym');
+      expect(h.weekdays).toEqual([1, 3, 5]);
+      const state = (d) => h.days.find(x => x.date === d).state;
+      expect(state('2026-02-18')).toBe('done');
+      expect(state('2026-02-20')).toBe('missed');
+      expect(state('2026-02-25')).toBe('missed');
+      expect(state('2026-02-24')).toBe('off');
+      expect(state(TODAY)).toBe('today');
+      expect(h.days[0].date).toBe('2026-02-09'); // four calendar weeks, from Monday
+      expect(h.days).toHaveLength(24);
+    });
+
+    it('counts streak, best run, completion rate and the weekly rates', () => {
+      const h = build(gym(), 4).habits[0];
+      expect(h.streak).toBe(2);      // Feb 27, Mar 2; today is not a miss yet
+      expect(h.best).toBe(5);        // Feb 9 – 18
+      expect(h.done).toBe(8);
+      expect(h.due).toBe(10);
+      expect(h.rate).toBeCloseTo(0.8);
+      expect(h.weekly.map(w => `${w.done}/${w.due}`)).toEqual(['3/3', '2/3', '2/3', '1/1']);
+    });
+
+    it('stops counting misses once a habit is no longer repeated', () => {
+      const res = build([...gym(), ...old()], 12);
+      expect(res.habits.map(h => h.name)).toEqual(['Gym', 'Old habit']);
+      const o = res.habits[1];
+      expect(o.ended).toBe(true);
+      expect(o.rate).toBe(1);
+      expect(o.days.filter(d => d.date > '2026-01-20').every(d => d.state === 'off')).toBe(true);
+    });
+
+    it('falls back to titles, and then needs four days before calling it a habit', () => {
+      const plain = (title, days) => days.map(d => Object.assign(occ('x', title, d, true), { repeatCfgId: undefined, id: `${title}-${d}` }));
+      const res = build([
+        ...plain('Read', ['2026-03-01', '2026-03-02', '2026-03-03', TODAY]),
+        ...plain('Call mum', ['2026-02-01', '2026-02-08', '2026-02-15'])
+      ], 4);
+      expect(res.usedRepeatId).toBe(false);
+      expect(res.habits.map(h => h.name)).toEqual(['Read']);
+    });
+
+    it('follows Settings › Data & Filtering exclusions', () => {
+      window.setSetting('excludedProjects', ['Health']);
+      const tasks = gym().map(t => Object.assign(t, { projectId: 'hp' }));
+      const res = window.buildHabits(window.buildTaskContext(tasks, [{ id: 'hp', title: 'Health' }], []), { today: TODAY, weeks: 4 });
+      expect(res.habits).toHaveLength(0);
+    });
+
+    it('is off by default, and Settings turns the tab on and off', () => {
+      expect(window.DEFAULT_SETTINGS.habitsTab).toBe(false);
+      const btn = document.getElementById('tab-btn-habits');
+      expect(btn.classList.contains('hidden')).toBe(true);
+      window.switchTab('habits');
+      expect(window.getActiveViewNode().key).toBe('dashboard');
+
+      window.setSetting('habitsTab', true);
+      expect(btn.classList.contains('hidden')).toBe(false);
+      window.switchTab('habits');
+      expect(window.getActiveViewNode().key).toBe('habits');
+      expect(document.getElementById('view-habits').classList.contains('hidden')).toBe(false);
+
+      window.setSetting('habitsTab', false);
+      expect(btn.classList.contains('hidden')).toBe(true);
+      expect(window.getActiveViewNode().key).toBe('dashboard');
+    });
+
+    it('offers the toggle in Settings › Appearance and validates the remembered range', () => {
+      const row = window.SETTINGS_SECTIONS.find(sec => sec.id === 'appearance').rows
+        .find(r => r.controls.some(c => c.key === 'habitsTab'));
+      expect(row.controls[0].type).toBe('toggle');
+      window.importSettings(JSON.stringify({ habitsWeeksLast: '9', tabLast: 'habits' }));
+      expect(window.getSetting('habitsWeeksLast')).toBe('');
+      expect(window.getSetting('tabLast')).toBe('habits');
+    });
+
+    it('draws a row per habit with SVG cells, names as text, and the trend', () => {
+      const dayAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return toLocalDate(d); };
+      const name = '<img src=x onerror="window.__pwned=1">';
+      const tasks = [];
+      for (let n = 1; n <= 30; n++) if (n !== 3) tasks.push(occ('s', name, dayAgo(n), true));
+      window.setSetting('habitsTab', true);
+      window.processData(tasks, [], []);
+      window.switchTab('habits');
+      const rows = document.querySelectorAll('#hb-list .hb-row');
+      expect(rows).toHaveLength(1);
+      expect(rows[0].querySelector('.hb-pick').textContent).toBe(name);
+      expect(document.querySelector('#view-habits img')).toBeNull();
+      const rects = rows[0].querySelectorAll('svg rect');
+      expect(rects.length).toBeGreaterThan(70);
+      rects.forEach(r => expect(r.firstChild.nodeName.toLowerCase()).toBe('title'));
+      expect(rows[0].textContent).toContain('2 days'); // streak back to the miss three days ago
+      expect(document.getElementById('hb-trend-title').textContent).toContain(name);
+      expect(document.querySelectorAll('#hb-trend rect').length).toBeGreaterThan(0);
+
+      document.querySelectorAll('#hb-span-toggle button')[0].click();
+      expect(window.getSetting('habitsWeeksLast')).toBe('4');
+      expect(window.latestHabits.weeks).toBe(4);
+    });
+
+    it('says so when there are no repeating tasks', () => {
+      window.setSetting('habitsTab', true);
+      window.processData([], [], []);
+      window.switchTab('habits');
+      expect(document.getElementById('hb-list').textContent).toContain('No repeating tasks');
+      expect(document.getElementById('hb-trend-card').classList.contains('hidden')).toBe(true);
+    });
+
+    it('exports the habits as a summary and as CSV', () => {
+      const dayAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return toLocalDate(d); };
+      const tasks = [];
+      for (let n = 1; n <= 20; n++) tasks.push(occ('w', 'Walk', dayAgo(n), true));
+      window.setSetting('habitsTab', true);
+      window.processData(tasks, [], []);
+      window.switchTab('habits');
+      const text = window.buildTextSummary('habits');
+      expect(text).toContain('Habits');
+      expect(text).toContain('Walk: 100% completed, streak 20 days');
+      window.setSetting('summaryFormat', 'csv');
+      window.processData(tasks, [], []);
+      window.switchTab('habits');
+      const csv = window.buildTextSummary('habits');
+      expect(csv.split('\n')[0]).toBe('Habit,Done,Scheduled,Completed,Current streak,Best streak');
+      expect(csv).toContain('Walk,');
+    });
+  });
+
   describe('Heatmap', () => {
     // A day inside the default 365-day span, offset back from today so the tests
     // do not drift as the calendar moves.

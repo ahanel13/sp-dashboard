@@ -11,6 +11,7 @@ A lightweight dashboard plugin for [Super Productivity](https://super-productivi
 - **Detailed List** — sortable table of every time entry with project, task, duration, and status
 - **By Project / Tag** — drill into any project or tag for dedicated stats, a daily trend chart, and a filtered task list. Pick several tags to see the tasks that carry all of them, or any of them
 - **Heatmap** — a year of work at a glance: a calendar grid of tracked time, completions, overdue or late work, the same broken out per project, tag, task or habit, plus a weekday × hour punchcard of when things actually get finished
+- **Habits** (off by default; turn it on in Settings › Appearance) — your repeating tasks as habits: a day grid of done and missed days, current and best streaks, and each habit's completion rate week by week
 - Live updates whenever task data changes in Super Productivity
 - Adapts to light and dark themes automatically
 - Follows Super Productivity's language setting (see [Translations](#translations))
@@ -28,7 +29,7 @@ export, import, or reset from Settings › Advanced.
 | **General** | Start of week, date format, time format (`3h 45m` / `3.75h` / `225m`), working days, hide non-working days from charts |
 | **Defaults** | What each control shows on open — remember the last value, or pin a fixed one: period, opening tab, chart metrics, table sort, project/tag split, heatmap split and measure |
 | **Data & Filtering** | Include archived tasks, exclude projects or tags, count the running timer, list subtasks as rows, minimum entry length, how undated tasks count toward overdue, hide empty projects/tags |
-| **Appearance** | Theme override, chart palette (incl. colourblind-safe), bar-chart grouping, "Other" grouping for small pie slices, density, which stat cards show, rows per page |
+| **Appearance** | Theme override, chart palette (incl. colourblind-safe), bar-chart grouping, "Other" grouping for small pie slices, density, which stat cards show, rows per page, the Habits tab |
 | **Heatmap** | Span (the Heatmap tab keeps its own period), colour scale and number of steps, rows shown and their order, values printed in cells, the punchcard, what counts as a habit |
 | **Goals** | Daily time target and daily task target (dashed line on the bar chart), weekly time target (progress bar on the Total Time card) |
 | **Advanced** | Auto-refresh interval, release notes after an update, check for updates (opt-in, once a day via api.github.com), debug logging, export filename pattern, text-summary format (Slack / Markdown / CSV), export / import / reset |
