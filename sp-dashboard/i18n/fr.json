@@ -184,11 +184,11 @@
   "WHATS_NEW": {
     "TITLE": "Nouveautés de la version {{version}}",
     "NOTES": {
-      "FRENCH": "Le tableau de bord est désormais disponible en français.",
-      "SETTINGS_TOGGLES": "Les réglages Oui/Non peuvent de nouveau être modifiés. De la 1.7.0 à la 1.10.0, les clics dans Réglages n’étaient pas pris en compte et pouvaient même désactiver un réglage : vérifiez les vôtres.",
-      "DRILL_PICK": "Par projet / étiquette conserve désormais le projet ou l’étiquette que vous choisissez, au lieu de revenir au premier.",
-      "SUBTASK_TIME": "Les sous-tâches terminées n’apparaissent plus dans la Liste détaillée avec un temps passé de 0.",
-      "TIMER": "Le tableau de bord travaille beaucoup moins pendant qu’un minuteur tourne."
+      "HABITS": "Nouvel onglet Habitudes : vos tâches répétées jour après jour, avec les jours manqués, les séries et la régularité avec laquelle vous les tenez. Il est désactivé par défaut ; activez-le dans Réglages › Apparence.",
+      "MULTI_TAG": "Par projet / étiquette peut afficher plusieurs étiquettes à la fois. Choisissez-en autant que vous voulez et indiquez si une tâche doit toutes les avoir ou une seule.",
+      "VERSION": "Les réglages indiquent maintenant la version utilisée, avec un lien vers ses notes de version.",
+      "OVERDUE_SUBTASKS": "Les sous-tâches échues avec du temps suivi apparaissent de nouveau dans Échues et en retard. La 1.10.1 les avait retirées de la liste détaillée.",
+      "DOWNLOAD_ONCE": "Télécharger en PNG n’enregistre plus l’image deux fois après une mise à jour du plugin ou après l’avoir désactivé puis réactivé."
     },
     "FULL_NOTES": "Notes de version complètes sur GitHub",
     "CHECK_START": "Rechercher les nouvelles versions sur GitHub",
