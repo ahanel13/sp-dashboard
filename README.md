@@ -9,7 +9,7 @@ A lightweight dashboard plugin for [Super Productivity](https://super-productivi
 - Selectable date ranges: past week, current month, year, or custom range
 - **Dashboard** — key metrics (time tracked, tasks completed, overdue, late), daily trend bar chart, and project/tag breakdown pie chart
 - **Detailed List** — sortable table of every time entry with project, task, duration, and status
-- **By Project / Tag** — drill into any project or tag for dedicated stats, a daily trend chart, and a filtered task list
+- **By Project / Tag** — drill into any project or tag for dedicated stats, a daily trend chart, and a filtered task list. Pick several tags to see the tasks that carry all of them, or any of them
 - **Heatmap** — a year of work at a glance: a calendar grid of tracked time, completions, overdue or late work, the same broken out per project, tag, task or habit, plus a weekday × hour punchcard of when things actually get finished
 - Live updates whenever task data changes in Super Productivity
 - Adapts to light and dark themes automatically

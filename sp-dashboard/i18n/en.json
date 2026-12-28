@@ -98,7 +98,12 @@
   "DRILL": {
     "SHOW": "Show:",
     "NO_DATA": "No data",
-    "NO_ENTRIES": "No entries for this selection."
+    "NO_ENTRIES": "No entries for this selection.",
+    "TAGS": "Tags",
+    "MATCH": "Match",
+    "MATCH_ALL": "All of these",
+    "MATCH_ANY": "Any of these",
+    "PICK_TAGS": "Pick one or more tags to see their stats."
   },
   "HEATMAP": {
     "DIM_TOTAL": "Overall",
@@ -204,7 +209,8 @@
     "TIME_BY_PROJECT": "Time by Project",
     "HEATMAP_NO_DATA": "No heatmap data available.",
     "HEATMAP_TITLE": "{{metric}} heatmap",
-    "STREAK_VALUE": "{{current}} — longest {{longest}}"
+    "STREAK_VALUE": "{{current}} — longest {{longest}}",
+    "TAGS_TITLE": "Tags: {{name}}"
   },
   "SETTINGS": {
     "TITLE": "Settings",

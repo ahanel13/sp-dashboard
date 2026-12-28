@@ -877,6 +877,137 @@ describe('Date Range Reporter UI', () => {
     });
   });
 
+  describe('Stats by several tags (#35)', () => {
+    const day = (offset) => { const d = new Date(); d.setDate(d.getDate() - offset); return toLocalDate(d); };
+    const tags = [
+      { id: 'a', title: 'Client A' }, { id: 'd', title: 'Deep work' }, { id: 'm', title: 'Meetings' }
+    ];
+    const H = 3600000;
+    const tasks = () => [
+      { id: 't1', parentId: null, title: 'Spec review', isDone: true, doneOn: Date.now(),
+        tagIds: ['a', 'd'], timeSpentOnDay: { [day(0)]: 2 * H } },
+      { id: 't2', parentId: null, title: 'Kickoff call', isDone: false,
+        tagIds: ['a', 'm'], timeSpentOnDay: { [day(0)]: 1 * H } },
+      { id: 't3', parentId: null, title: 'Refactor', isDone: false,
+        tagIds: ['d'], timeSpentOnDay: { [day(0)]: 4 * H } },
+      { id: 't4', parentId: null, title: 'Late invoice', isDone: false, dueDay: day(1),
+        tagIds: ['a', 'd'], timeSpentOnDay: {} },
+      { id: 't5', parentId: null, title: 'Loose end', isDone: true, doneOn: Date.now(),
+        tagIds: [], timeSpentOnDay: { [day(0)]: 30 * 60000 } }
+    ];
+    const titles = () => Array.from(document.querySelectorAll('#drill-table-body tr')).map(r => r.textContent);
+    const chip = (label) => Array.from(document.querySelectorAll('#drill-tag-chips .tag-chip')).find(c => c.textContent === label);
+
+    beforeEach(() => {
+      window.processData(tasks(), [], tags);
+      window.setDrillDimension('tag');
+      window.setDrillMatch('all');
+    });
+
+    it('a single tag reads exactly what the per-tag totals say', () => {
+      const m = window.latestMetrics;
+      ['Client A', 'Deep work', 'Meetings', 'Untagged'].forEach(name => {
+        window.setDrillEntity(name);
+        const sel = window.drillSelection(m);
+        expect(sel.timeMs, name).toBe(m.tagData[name] || 0);
+        expect(sel.completed, name).toBe(m.tagCompletedData[name] || 0);
+        expect(sel.overdue, name).toBe(m.tagOverdueData[name] || 0);
+        expect(sel.late, name).toBe(m.tagLateData[name] || 0);
+        expect(sel.daily, name).toEqual(m.tagDailyData[name] || {});
+      });
+    });
+
+    it('"All of these" keeps only tasks carrying every picked tag', () => {
+      window.setDrillEntity('Client A');
+      window.toggleDrillTag('Deep work');
+      const sel = window.drillSelection(window.latestMetrics);
+      expect(sel.timeMs).toBe(2 * H);
+      expect(sel.completed).toBe(1);
+      expect(sel.overdue).toBe(1);
+      expect(document.getElementById('drill-stat-time').textContent).toBe('2h 0m');
+      const rows = titles().join(' ');
+      expect(rows).toContain('Spec review');
+      expect(rows).not.toContain('Kickoff call');
+      expect(rows).not.toContain('Refactor');
+      expect(document.getElementById('drill-chart-title').textContent).toContain('Client A and Deep work');
+    });
+
+    it('"Any of these" counts a task with two picked tags once', () => {
+      window.setDrillEntity('Client A');
+      window.toggleDrillTag('Deep work');
+      window.setDrillMatch('any');
+      const m = window.latestMetrics;
+      const sel = window.drillSelection(m);
+      expect(sel.timeMs).toBe(7 * H);
+      expect(sel.timeMs).toBeLessThan(m.tagData['Client A'] + m.tagData['Deep work']);
+      expect(sel.overdue).toBe(1);
+      expect(document.getElementById('drill-stat-time').textContent).toBe('7h 0m');
+      expect(document.getElementById('drill-chart-title').textContent).toContain('Client A or Deep work');
+      expect(document.getElementById('drill-match-any').getAttribute('aria-pressed')).toBe('true');
+      expect(document.getElementById('drill-match-all').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('shows chips instead of the dropdown, and they toggle', () => {
+      expect(document.getElementById('drill-entity-box').classList.contains('hidden')).toBe(true);
+      expect(document.getElementById('drill-tag-picker').classList.contains('hidden')).toBe(false);
+      window.setDrillEntity('Meetings');
+      expect(chip('Meetings').getAttribute('aria-pressed')).toBe('true');
+      const deep = chip('Deep work');
+      deep.focus();
+      deep.click();
+      expect(deep.getAttribute('aria-pressed')).toBe('true');
+      expect(document.activeElement).toBe(deep); // not rebuilt under the keyboard
+      expect(window.getSetting('drillTagsLast')).toEqual(['Meetings', 'Deep work']);
+      window.setDrillDimension('project');
+      expect(document.getElementById('drill-entity-box').classList.contains('hidden')).toBe(false);
+      expect(document.getElementById('drill-tag-picker').classList.contains('hidden')).toBe(true);
+    });
+
+    it('asks for a tag when every chip is off, and does not pick one back on a refresh', () => {
+      window.setDrillEntity('Meetings');
+      chip('Meetings').click();
+      expect(titles().join(' ')).toContain('Pick one or more tags');
+      expect(document.getElementById('drill-stat-time').textContent).toBe('0h 0m');
+      window.processData(tasks(), [], tags);
+      expect(document.querySelectorAll('#drill-tag-chips [aria-pressed="true"]')).toHaveLength(0);
+    });
+
+    it('drops a remembered tag that no longer has data', () => {
+      window.setDrillEntity('Meetings');
+      window.toggleDrillTag('Deep work');
+      window.processData(tasks().filter(t => t.id !== 't2'), [], tags);
+      expect(Array.from(document.querySelectorAll('#drill-tag-chips [aria-pressed="true"]')).map(c => c.textContent))
+        .toEqual(['Deep work']);
+    });
+
+    it('exports the picked combination', () => {
+      window.setDrillEntity('Client A');
+      window.toggleDrillTag('Deep work');
+      const summary = window.buildTextSummary('drilldown');
+      expect(summary).toContain('Tags: Client A and Deep work');
+      expect(summary).toContain('Time Spent: 2h 0m');
+      expect(summary).toContain('Spec review');
+      expect(summary).not.toContain('Refactor');
+      window.setSetting('summaryFormat', 'csv');
+      try {
+        window.processData(tasks(), [], tags);
+        window.setDrillEntity('Client A');
+        window.toggleDrillTag('Deep work');
+        const csv = window.buildTextSummary('drilldown');
+        expect(csv).toContain('Spec review');
+        expect(csv).not.toContain('Kickoff call');
+      } finally {
+        window.setSetting('summaryFormat', window.DEFAULT_SETTINGS.summaryFormat);
+      }
+    });
+
+    it('validates the remembered picks', () => {
+      window.importSettings(JSON.stringify({ drillTagsLast: ['Client A', 7, '', 'x'.repeat(301)], drillTagMatchLast: 'some' }));
+      expect(window.getSetting('drillTagsLast')).toEqual(['Client A']);
+      expect(window.getSetting('drillTagMatchLast')).toBe('');
+    });
+  });
+
   describe('Share / Export', () => {
     const todayStr = toLocalDate(new Date());
     const mockProjects = [

@@ -98,7 +98,12 @@
   "DRILL": {
     "SHOW": "Mostrar:",
     "NO_DATA": "Sin datos",
-    "NO_ENTRIES": "No hay entradas para esta selección."
+    "NO_ENTRIES": "No hay entradas para esta selección.",
+    "TAGS": "Etiquetas",
+    "MATCH": "Coincidir",
+    "MATCH_ALL": "Todas estas",
+    "MATCH_ANY": "Cualquiera de estas",
+    "PICK_TAGS": "Elige una o más etiquetas para ver sus estadísticas."
   },
   "HEATMAP": {
     "DIM_TOTAL": "General",
@@ -204,7 +209,8 @@
     "TIME_BY_PROJECT": "Tiempo por proyecto",
     "HEATMAP_NO_DATA": "No hay datos del mapa de calor.",
     "HEATMAP_TITLE": "Mapa de calor de {{metric}}",
-    "STREAK_VALUE": "{{current}} — la más larga, {{longest}}"
+    "STREAK_VALUE": "{{current}} — la más larga, {{longest}}",
+    "TAGS_TITLE": "Etiquetas: {{name}}"
   },
   "SETTINGS": {
     "TITLE": "Ajustes",
