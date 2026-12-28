@@ -190,6 +190,13 @@
       "OVERDUE_SUBTASKS": "Les sous-tâches échues avec du temps suivi apparaissent de nouveau dans Échues et en retard. La 1.10.1 les avait retirées de la liste détaillée.",
       "DOWNLOAD_ONCE": "Télécharger en PNG n’enregistre plus l’image deux fois après une mise à jour du plugin ou après l’avoir désactivé puis réactivé."
     },
+    "NOTICES": {
+      "SETTINGS_TOGGLES": "Les réglages Oui/Non peuvent de nouveau être modifiés. De la 1.7.0 à la 1.10.0, les clics dans Réglages n’étaient pas pris en compte et pouvaient même désactiver un réglage : vérifiez les vôtres."
+    },
+    "EARLIER": "Également depuis la {{version}}",
+    "EARLIER_UNKNOWN": "Également, des versions précédentes",
+    "ALL_RELEASES": "Toutes les versions depuis la {{version}} sur GitHub",
+    "ALL_RELEASES_UNKNOWN": "Toutes les versions sur GitHub",
     "FULL_NOTES": "Notes de version complètes sur GitHub",
     "CHECK_START": "Rechercher les nouvelles versions sur GitHub",
     "CHECK_KEEP": "Continuer à rechercher les nouvelles versions sur GitHub",

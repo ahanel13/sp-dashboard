@@ -345,6 +345,7 @@
     .whats-new-body { padding: var(--s2, 1rem); overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; }
     .whats-new-notes { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem; line-height: 1.45; }
     .whats-new-link { color: var(--c-primary, #03a9f4); font-size: 0.85rem; align-self: flex-start; }
+    .whats-new-earlier-title { margin: 0.25rem 0 0; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-color-muted, #9e9e9e); }
     .whats-new-opts { display: flex; flex-direction: column; gap: 0.7rem; border-top: 1px solid var(--divider-color, #333); padding-top: 0.85rem; }
     .whats-new-opt { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.875rem; cursor: pointer; }
     .whats-new-opt input { margin: 2px 0 0; accent-color: var(--c-primary, #03a9f4); }
@@ -1112,7 +1113,11 @@
       </div>
       <div class="whats-new-body">
         <ul class="whats-new-notes" id="whats-new-notes"></ul>
+        <!-- Upgrade notices from releases this install skipped (UPGRADE_NOTICES). -->
+        <h3 class="whats-new-earlier-title hidden" id="whats-new-earlier-title"></h3>
+        <ul class="whats-new-notes hidden" id="whats-new-earlier-notes"></ul>
         <a id="whats-new-link" class="whats-new-link" target="_blank" rel="noopener noreferrer" data-i18n="WHATS_NEW.FULL_NOTES">Full release notes on GitHub</a>
+        <a id="whats-new-all-link" class="whats-new-link hidden" target="_blank" rel="noopener noreferrer"></a>
         <div class="whats-new-opts">
           <label class="whats-new-opt">
             <input type="checkbox" id="whats-new-check">
@@ -1828,6 +1833,13 @@
           "OVERDUE_SUBTASKS": "Overdue subtasks with tracked time are listed under Overdue & Late again. 1.10.1 had dropped them from the Detailed List.",
           "DOWNLOAD_ONCE": "Download PNG no longer saves the image twice after the plugin is updated or switched off and on."
         },
+        "NOTICES": {
+          "SETTINGS_TOGGLES": "On/Off settings can be changed again. In 1.7.0 to 1.10.0, clicks in Settings didn’t stick and could even switch a setting off, so it’s worth checking yours."
+        },
+        "EARLIER": "Also since {{version}}",
+        "EARLIER_UNKNOWN": "Also from earlier releases",
+        "ALL_RELEASES": "Every release since {{version}} on GitHub",
+        "ALL_RELEASES_UNKNOWN": "Every release on GitHub",
         "FULL_NOTES": "Full release notes on GitHub",
         "CHECK_START": "Check GitHub for new releases",
         "CHECK_KEEP": "Keep checking GitHub for new releases",
@@ -4781,6 +4793,7 @@
     // ==========================================================
     const RELEASES_API = 'https://api.github.com/repos/ahanel13/sp-dashboard/releases/latest';
     const RELEASE_PAGE = 'https://github.com/ahanel13/sp-dashboard/releases/tag/v';
+    const RELEASES_PAGE = 'https://github.com/ahanel13/sp-dashboard/releases';
     const UPDATE_CHECK_EVERY_MS = 24 * HOUR_MS;
 
     // The popup's notes ship with the plugin, in every language, because it opens
@@ -4792,6 +4805,17 @@
     const WHATS_NEW_NOTES = [
       'WHATS_NEW.NOTES.HABITS', 'WHATS_NEW.NOTES.MULTI_TAG', 'WHATS_NEW.NOTES.VERSION',
       'WHATS_NEW.NOTES.OVERDUE_SUBTASKS', 'WHATS_NEW.NOTES.DOWNLOAD_ONCE'
+    ];
+
+    // Notes a user has to act on, kept for good rather than replaced each release,
+    // so an install that skips releases still hears about them. `since` is the
+    // release that introduced the note; `affectsFrom`, when set, is the oldest
+    // version the note concerns. Ordinary notes stay in WHATS_NEW_NOTES and ship
+    // for one release only, so a long jump doesn't open a wall of text; the
+    // popup links to GitHub for those. A notice is listed in its own release's
+    // WHATS_NEW_NOTES as well, and appears under "Also since" after that.
+    const UPGRADE_NOTICES = [
+      { since: '1.10.1', affectsFrom: '1.7.0', key: 'WHATS_NEW.NOTICES.SETTINGS_TOGGLES' }
     ];
 
     // Semver precedence: numeric core first, then a release outranks its own
@@ -4829,7 +4853,8 @@
       const last = getSetting('lastSeenVersion');
       if (last !== version) rememberSetting('lastSeenVersion', version);
       const updated = last ? compareVersions(version, last) > 0 : settingsFoundAtLoad;
-      return updated ? { kind: 'updated', version } : null;
+      // `from` is '' for an install old enough to predate lastSeenVersion.
+      return updated ? { kind: 'updated', version, from: last || '' } : null;
     };
 
     const availableUpdate = (version) => {
@@ -4909,7 +4934,24 @@
 
     // False when there are no notes for `version` — a build whose notes were not
     // updated says nothing rather than describing the wrong release.
-    const openWhatsNew = (version) => {
+    // The upgrade notices an install coming from `from` has not seen: introduced
+    // after it, up to the release before this one. An unknown `from` (older than
+    // lastSeenVersion itself) gets every notice.
+    const upgradeNoticesFor = (from) => UPGRADE_NOTICES.filter(n =>
+      compareVersions(n.since, WHATS_NEW_VERSION) < 0 &&
+      (!isVersion(from) || (compareVersions(from, n.since) < 0 &&
+        (!n.affectsFrom || compareVersions(from, n.affectsFrom) >= 0))));
+
+    // Whether `from` is further back than the previous minor line, so releases
+    // were skipped and a link to all of them is worth showing.
+    const skippedReleases = (from) => {
+      if (!isVersion(from)) return true;
+      const [major, minor] = WHATS_NEW_VERSION.split('.').map(Number);
+      const previousLine = minor > 0 ? `${major}.${minor - 1}.0` : `${Math.max(0, major - 1)}.0.0`;
+      return compareVersions(from, previousLine) < 0;
+    };
+
+    const openWhatsNew = (version, from = null) => {
       if (!isVersion(version) || version.split('-')[0] !== WHATS_NEW_VERSION) return false;
       document.getElementById('whats-new-title').textContent = t('WHATS_NEW.TITLE', { version });
       const list = document.getElementById('whats-new-notes');
@@ -4920,6 +4962,26 @@
         list.appendChild(li);
       });
       document.getElementById('whats-new-link').href = RELEASE_PAGE + version;
+
+      // Only when the caller knows this is an upgrade: from === null means the
+      // popup was opened for its own sake, with nothing skipped to report.
+      const notices = from === null ? [] : upgradeNoticesFor(from);
+      const earlierTitle = document.getElementById('whats-new-earlier-title');
+      const earlierList = document.getElementById('whats-new-earlier-notes');
+      earlierList.textContent = '';
+      notices.forEach(n => {
+        const li = document.createElement('li');
+        li.textContent = t(n.key);
+        earlierList.appendChild(li);
+      });
+      earlierTitle.textContent = isVersion(from) ? t('WHATS_NEW.EARLIER', { version: from }) : t('WHATS_NEW.EARLIER_UNKNOWN');
+      earlierTitle.classList.toggle('hidden', notices.length === 0);
+      earlierList.classList.toggle('hidden', notices.length === 0);
+      const allLink = document.getElementById('whats-new-all-link');
+      const showAll = from !== null && skippedReleases(from);
+      allLink.href = RELEASES_PAGE;
+      allLink.textContent = isVersion(from) ? t('WHATS_NEW.ALL_RELEASES', { version: from }) : t('WHATS_NEW.ALL_RELEASES_UNKNOWN');
+      allLink.classList.toggle('hidden', !showAll);
 
       // Worded from where the user stands when it opens: someone already checking
       // is asked to keep going, someone who isn't is offered it. The label stays
@@ -6097,6 +6159,7 @@
     window.checkForUpdate = checkForUpdate;
     window.renderUpdateNotice = renderUpdateNotice;
     window.openWhatsNew = openWhatsNew;
+    window.UPGRADE_NOTICES = UPGRADE_NOTICES;
     window.WHATS_NEW_VERSION = WHATS_NEW_VERSION;
     window.RELEASES_API = RELEASES_API;
     window.PLUGIN_VERSION = PLUGIN_VERSION;
@@ -6291,7 +6354,7 @@
         const updated = noteRunningVersion(PLUGIN_VERSION);
         // Once the language has loaded, so the notes open in it rather than in English.
         if (updated && getSetting('whatsNewPopup')) {
-          languageReady.finally(() => openWhatsNew(updated.version));
+          languageReady.finally(() => openWhatsNew(updated.version, updated.from));
         }
         runUpdateCheck();
       } else {

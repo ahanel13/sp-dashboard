@@ -190,6 +190,13 @@
       "OVERDUE_SUBTASKS": "Overdue subtasks with tracked time are listed under Overdue & Late again. 1.10.1 had dropped them from the Detailed List.",
       "DOWNLOAD_ONCE": "Download PNG no longer saves the image twice after the plugin is updated or switched off and on."
     },
+    "NOTICES": {
+      "SETTINGS_TOGGLES": "On/Off settings can be changed again. In 1.7.0 to 1.10.0, clicks in Settings didn’t stick and could even switch a setting off, so it’s worth checking yours."
+    },
+    "EARLIER": "Also since {{version}}",
+    "EARLIER_UNKNOWN": "Also from earlier releases",
+    "ALL_RELEASES": "Every release since {{version}} on GitHub",
+    "ALL_RELEASES_UNKNOWN": "Every release on GitHub",
     "FULL_NOTES": "Full release notes on GitHub",
     "CHECK_START": "Check GitHub for new releases",
     "CHECK_KEEP": "Keep checking GitHub for new releases",

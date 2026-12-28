@@ -184,6 +184,13 @@
       "OVERDUE_SUBTASKS": "记录了时间的逾期子任务重新出现在“逾期与逾期完成”中。1.10.1 曾把它们从详细列表中漏掉。",
       "DOWNLOAD_ONCE": "更新插件或将其关闭再开启后，“下载 PNG”不再把图片保存两次。"
     },
+    "NOTICES": {
+      "SETTINGS_TOGGLES": "开关类设置又可以更改了。在 1.7.0 至 1.10.0 中，在“设置”里点击不会生效，甚至可能关闭某项设置，建议检查一下你的设置。"
+    },
+    "EARLIER": "自 {{version}} 以来的其他重要提示",
+    "EARLIER_UNKNOWN": "来自更早版本的重要提示",
+    "ALL_RELEASES": "在 GitHub 上查看自 {{version}} 以来的所有版本",
+    "ALL_RELEASES_UNKNOWN": "在 GitHub 上查看所有版本",
     "FULL_NOTES": "在 GitHub 上查看完整发布说明",
     "CHECK_START": "在 GitHub 上检查新版本",
     "CHECK_KEEP": "继续在 GitHub 上检查新版本",

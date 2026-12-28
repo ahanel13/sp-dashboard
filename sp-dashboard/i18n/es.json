@@ -190,6 +190,13 @@
       "OVERDUE_SUBTASKS": "Las subtareas vencidas con tiempo registrado vuelven a aparecer en Vencidas y con retraso. La 1.10.1 las había quitado de la lista detallada.",
       "DOWNLOAD_ONCE": "Descargar PNG ya no guarda la imagen dos veces después de actualizar el plugin o de desactivarlo y volver a activarlo."
     },
+    "NOTICES": {
+      "SETTINGS_TOGGLES": "Los ajustes de Sí/No vuelven a poder cambiarse. De la 1.7.0 a la 1.10.0, los clics en Ajustes no se guardaban e incluso podían desactivar un ajuste, así que conviene revisar los tuyos."
+    },
+    "EARLIER": "También desde la {{version}}",
+    "EARLIER_UNKNOWN": "También de versiones anteriores",
+    "ALL_RELEASES": "Todas las versiones desde la {{version}} en GitHub",
+    "ALL_RELEASES_UNKNOWN": "Todas las versiones en GitHub",
     "FULL_NOTES": "Notas completas de la versión en GitHub",
     "CHECK_START": "Buscar versiones nuevas en GitHub",
     "CHECK_KEEP": "Seguir buscando versiones nuevas en GitHub",
