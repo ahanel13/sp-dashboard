@@ -3156,6 +3156,37 @@ describe('Date Range Reporter UI', () => {
     });
   });
 
+  describe('Version label in Settings (#52)', () => {
+    const label = () => document.getElementById('settings-version');
+    afterEach(() => { delete window.PluginAPI; });
+
+    it('stays hidden while the version is the unstamped placeholder', () => {
+      expect(window.PLUGIN_VERSION).toBe('{{VERSION}}');
+      document.getElementById('settings-btn').click();
+      expect(label().classList.contains('hidden')).toBe(true);
+      expect(label().textContent).toBe('');
+      expect(label().getAttribute('href')).toBeNull();
+    });
+
+    it('shows a stamped version, linked to its release notes, outside every view', async () => {
+      const stamped = html.replace("const PLUGIN_VERSION = '{{VERSION}}';", "const PLUGIN_VERSION = '2.3.4';");
+      document.documentElement.innerHTML = stamped;
+      const script = Array.from(document.querySelectorAll('script'))
+        .find(s => !s.src && s.textContent.includes('processData'));
+      window.PluginAPI = { getTasks: () => new Promise(() => {}) };
+      new Function(script.textContent).call(window);
+
+      document.getElementById('settings-btn').click();
+      expect(label().classList.contains('hidden')).toBe(false);
+      expect(label().textContent).toBe('Version 2.3.4');
+      expect(label().href).toBe('https://github.com/ahanel13/sp-dashboard/releases/tag/v2.3.4');
+      expect(label().target).toBe('_blank');
+      expect(label().rel).toContain('noopener');
+      // Exports copy a view node; the label must not be inside any of them.
+      document.querySelectorAll('.view-content').forEach(view => expect(view.contains(label())).toBe(false));
+    });
+  });
+
   describe('As built (test exports stripped)', () => {
     it('has no inline event-handler attributes, which the build cannot see', () => {
       // minify.sh renames top-level functions, so an onclick="fn()" in markup
@@ -3259,6 +3290,9 @@ describe('Date Range Reporter UI', () => {
           expect(checked).toBeGreaterThan(10);
           const stored = JSON.parse(localStorage.getItem('sp-dashboard-settings'));
           expect(typeof stored.debugLogging).toBe('boolean');
+          // The build stamps the real version, so the footer label shows it (#52).
+          const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+          expect(document.getElementById('settings-version').textContent).toBe(`Version ${version}`);
           expect(errors).toEqual([]);
         } finally {
           window.removeEventListener('error', onError);

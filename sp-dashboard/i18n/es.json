@@ -211,6 +211,7 @@
     "CLOSE": "Cerrar",
     "FOOT_NOTE": "Los cambios se aplican al momento: no hay que guardar",
     "DONE": "Listo",
+    "VERSION": "Versión {{version}}",
     "EXPORT_LINK": "Exportar ajustes…",
     "IMPORT_LINK": "Importar ajustes…",
     "RESET_LINK": "Restablecer ajustes",

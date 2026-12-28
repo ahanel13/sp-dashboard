@@ -205,6 +205,7 @@
     "CLOSE": "关闭",
     "FOOT_NOTE": "更改会立即生效，无需保存",
     "DONE": "完成",
+    "VERSION": "版本 {{version}}",
     "EXPORT_LINK": "导出设置…",
     "IMPORT_LINK": "导入设置…",
     "RESET_LINK": "恢复默认设置",

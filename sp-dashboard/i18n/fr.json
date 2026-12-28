@@ -211,6 +211,7 @@
     "CLOSE": "Fermer",
     "FOOT_NOTE": "Les modifications s’appliquent immédiatement — il n’y a pas de bouton Enregistrer",
     "DONE": "Terminé",
+    "VERSION": "Version {{version}}",
     "EXPORT_LINK": "Exporter les réglages…",
     "IMPORT_LINK": "Importer des réglages…",
     "RESET_LINK": "Réinitialiser",

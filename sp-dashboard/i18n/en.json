@@ -211,6 +211,7 @@
     "CLOSE": "Close",
     "FOOT_NOTE": "Changes apply as you make them — there is no Save",
     "DONE": "Done",
+    "VERSION": "Version {{version}}",
     "EXPORT_LINK": "Export settings…",
     "IMPORT_LINK": "Import settings…",
     "RESET_LINK": "Reset to defaults",
